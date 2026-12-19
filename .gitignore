@@ -1,0 +1,17 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+
+# Virtual environments
+.venv
+
+# Local Quard reports, logs and native cache
+/.quard/reports/
+/.quard/logs/
+/.quard/cache/
+/.tach/
+/tach.toml

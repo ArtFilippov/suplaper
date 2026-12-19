@@ -1,0 +1,69 @@
+{
+  "deferred": [
+    "Blanket ban on internal comments",
+    "Function length in physical lines",
+    "Automatic dependency-community discovery",
+    "Universal Protocol/ABC-only proof"
+  ],
+  "kept_partial_overlaps": [],
+  "not_provided": [
+    "Formatter",
+    "Natural-language spell checking (requires Enchant and dictionaries)",
+    "Runtime tests",
+    "Dependency vulnerability scanner"
+  ],
+  "official_extension_not_loaded": {
+    "pylint.extensions.docparams": "Google docstrings validated by pydoclint; reviewed mode also has plugin message-ID collisions. Not a claim of identical rule sets."
+  },
+  "official_extensions_loaded": [
+    "pylint.extensions.bad_builtin",
+    "pylint.extensions.broad_try_clause",
+    "pylint.extensions.check_elif",
+    "pylint.extensions.code_style",
+    "pylint.extensions.comparison_placement",
+    "pylint.extensions.confusing_elif",
+    "pylint.extensions.consider_refactoring_into_while_condition",
+    "pylint.extensions.consider_ternary_expression",
+    "pylint.extensions.dict_init_mutate",
+    "pylint.extensions.docstyle",
+    "pylint.extensions.dunder",
+    "pylint.extensions.empty_comment",
+    "pylint.extensions.eq_without_hash",
+    "pylint.extensions.for_any_all",
+    "pylint.extensions.magic_value",
+    "pylint.extensions.mccabe",
+    "pylint.extensions.no_self_use",
+    "pylint.extensions.overlapping_exceptions",
+    "pylint.extensions.private_import",
+    "pylint.extensions.redefined_loop_name",
+    "pylint.extensions.redefined_variable_type",
+    "pylint.extensions.set_membership",
+    "pylint.extensions.typing",
+    "pylint.extensions.while_used"
+  ],
+  "production_disabled": {
+    "all": "Only fatal errors, lost exceptions and selected design counts are retained."
+  },
+  "pylint_enabled": [
+    "F",
+    "W0150",
+    "R0913",
+    "R0917",
+    "R0903",
+    "R0904"
+  ],
+  "pylint_tests_enabled": [
+    "F",
+    "W0150",
+    "R0913",
+    "R0917",
+    "R0904"
+  ],
+  "pyright_disabled": {
+    "reportImportCycles": "Pyright and Pylint cycle findings are disabled; Tach checks configured module boundaries and cycles."
+  },
+  "test_additional_disabled": {
+    "R0903": "Test containers and fakes may expose one operation."
+  },
+  "test_architecture_disabled_if_registered": []
+}

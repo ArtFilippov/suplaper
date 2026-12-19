@@ -1,0 +1,145 @@
+[project]
+name = "suplaper"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+requires-python = ">=3.13"
+dependencies = []
+
+[build-system]
+requires = ["uv_build>=0.13.1,<0.14.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "clean-architecture-linter-plugin==1.2.2",
+    "packaging==25.0",
+    "pydoclint==0.9.1",
+    "pylint==4.0.8",
+    "pyright[nodejs]==1.1.414",
+    "quard-clones==0.1.0",
+    "tach==0.35.1",
+    "tomlkit==0.13.3",
+]
+
+[tool.uv.dependency-groups.dev]
+requires-python = ">=3.12"
+
+[tool.uv.sources.quard-clones]
+git = "https://github.com/ArtFilippov/quard.git"
+rev = "72e787f65728e5a984b2e74cb2fc22399ae5bfff"
+subdirectory = "rust/quard-clones"
+
+[tool.pylint.main]
+load-plugins = ["pylint.extensions.bad_builtin", "pylint.extensions.broad_try_clause", "pylint.extensions.check_elif", "pylint.extensions.code_style", "pylint.extensions.comparison_placement", "pylint.extensions.confusing_elif", "pylint.extensions.consider_refactoring_into_while_condition", "pylint.extensions.consider_ternary_expression", "pylint.extensions.dict_init_mutate", "pylint.extensions.docstyle", "pylint.extensions.dunder", "pylint.extensions.empty_comment", "pylint.extensions.eq_without_hash", "pylint.extensions.for_any_all", "pylint.extensions.magic_value", "pylint.extensions.mccabe", "pylint.extensions.no_self_use", "pylint.extensions.overlapping_exceptions", "pylint.extensions.private_import", "pylint.extensions.redefined_loop_name", "pylint.extensions.redefined_variable_type", "pylint.extensions.set_membership", "pylint.extensions.typing", "pylint.extensions.while_used"]
+jobs = 1
+persistent = false
+fail-under = 0
+fail-on = ["I"]
+recursive = true
+py-version = "3.13"
+ignore-paths = ["(?:^|[/\\\\])(?:\\.git|\\.venv|venv|__pycache__|\\.mypy_cache|\\.pytest_cache|\\.ruff_cache|\\.tox|\\.nox|\\.quard|node_modules|build|dist|vendor|vendored|_vendor|generated|_generated|migrations|\\.ipynb_checkpoints)(?:[/\\\\]|$)"]
+
+[tool.pylint.messages_control]
+enable = ["F", "W0150", "R0913", "R0917", "R0903", "R0904"]
+disable = ["all"]
+
+[tool.pylint.reports]
+reports = false
+score = false
+output-format = "json2"
+
+[tool.pylint.format]
+indent-string = "    "
+indent-after-paren = 4
+single-line-if-stmt = false
+single-line-class-stmt = false
+max-module-lines = 400
+
+[tool.pylint.similarities]
+ignore-comments = true
+ignore-docstrings = true
+ignore-imports = true
+ignore-signatures = true
+min-similarity-lines = 4
+
+[tool.pylint.design]
+ignored-parents = ["builtins.BaseException", "builtins.Exception", "builtins.RuntimeError", "builtins.OSError", "builtins.TimeoutError", "typing.Protocol", "typing_extensions.Protocol", "enum.Enum", "enum.StrEnum"]
+max-statements = 30
+max-complexity = 8
+max-branches = 8
+max-locals = 10
+max-returns = 4
+max-bool-expr = 4
+max-args = 5
+max-positional-arguments = 4
+max-attributes = 7
+max-public-methods = 12
+max-parents = 3
+min-public-methods = 2
+
+[tool.pylint.refactoring]
+max-nested-blocks = 4
+
+[tool.pylint.broad_try_clause]
+max-try-statements = 1
+
+[tool.pyright]
+include = ["src"]
+exclude = [".git/**", "**/.git/**", ".venv/**", "**/.venv/**", "venv/**", "**/venv/**", "__pycache__/**", "**/__pycache__/**", ".mypy_cache/**", "**/.mypy_cache/**", ".pytest_cache/**", "**/.pytest_cache/**", ".ruff_cache/**", "**/.ruff_cache/**", ".tox/**", "**/.tox/**", ".nox/**", "**/.nox/**", ".quard/**", "**/.quard/**", "node_modules/**", "**/node_modules/**", "build/**", "**/build/**", "dist/**", "**/dist/**", "vendor/**", "**/vendor/**", "vendored/**", "**/vendored/**", "_vendor/**", "**/_vendor/**", "generated/**", "**/generated/**", "_generated/**", "**/_generated/**", "migrations/**", "**/migrations/**", ".ipynb_checkpoints/**", "**/.ipynb_checkpoints/**"]
+ignore = [".git/**", "**/.git/**", ".venv/**", "**/.venv/**", "venv/**", "**/venv/**", "__pycache__/**", "**/__pycache__/**", ".mypy_cache/**", "**/.mypy_cache/**", ".pytest_cache/**", "**/.pytest_cache/**", ".ruff_cache/**", "**/.ruff_cache/**", ".tox/**", "**/.tox/**", ".nox/**", "**/.nox/**", ".quard/**", "**/.quard/**", "node_modules/**", "**/node_modules/**", "build/**", "**/build/**", "dist/**", "**/dist/**", "vendor/**", "**/vendor/**", "vendored/**", "**/vendored/**", "_vendor/**", "**/_vendor/**", "generated/**", "**/generated/**", "_generated/**", "**/_generated/**", "migrations/**", "**/migrations/**", ".ipynb_checkpoints/**", "**/.ipynb_checkpoints/**"]
+typeCheckingMode = "strict"
+pythonPlatform = "Linux"
+extraPaths = ["src"]
+pythonVersion = "3.13"
+analyzeUnannotatedFunctions = true
+enableReachabilityAnalysis = true
+strictListInference = true
+strictDictionaryInference = true
+strictSetInference = true
+deprecateTypingAliases = true
+enableExperimentalFeatures = false
+reportImportCycles = "none"
+reportCallInDefaultInitializer = "error"
+reportImplicitOverride = "error"
+reportMissingSuperCall = "error"
+reportPropertyTypeMismatch = "error"
+reportUninitializedInstanceVariable = "error"
+reportUnnecessaryTypeIgnoreComment = "error"
+reportUnreachable = "error"
+reportUnusedCallResult = "error"
+reportMissingModuleSource = "error"
+reportImplicitStringConcatenation = "none"
+reportDuplicateImport = "error"
+reportUndefinedVariable = "error"
+reportUnboundVariable = "error"
+reportPossiblyUnboundVariable = "error"
+
+[[tool.pyright.executionEnvironments]]
+root = "src"
+extraPaths = ["src"]
+
+[tool.pydoclint]
+style = "google"
+quiet = true
+exclude = "(?:^|[/\\\\])(?:\\.git|\\.venv|venv|__pycache__|\\.mypy_cache|\\.pytest_cache|\\.ruff_cache|\\.tox|\\.nox|\\.quard|node_modules|build|dist|vendor|vendored|_vendor|generated|_generated|migrations|\\.ipynb_checkpoints)(?:[/\\\\]|$)"
+skip-checking-short-docstrings = false
+skip-checking-private-functions = false
+skip-checking-raises = false
+check-arg-order = true
+arg-type-hints-in-docstring = true
+arg-type-hints-in-signature = true
+check-return-types = true
+check-yield-types = true
+check-class-attributes = true
+should-document-private-class-attributes = true
+ignore-underscore-args = false
+ignore-private-args = false
+should-document-star-arguments = true
+check-style-mismatch = true
+check-arg-defaults = true
+allow-init-docstring = true
+require-inline-class-var-docs = false
+require-return-section-when-returning-nothing = false
+show-filenames-in-every-violation-message = true
+auto-regenerate-baseline = false
