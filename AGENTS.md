@@ -59,3 +59,16 @@ After every user command written in English, check its grammar before doing anyt
 - After the grammar feedback or clarification, proceed with the user's request normally.
 Keep your own responses extremely concise, simple, and easy to understand.
 
+## Agent skills
+
+### Issue tracker
+
+GitHub Issues. Before ticket operations, read `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+Default labels. Before triaging, read `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context layout. Before exploring, read `docs/agents/domain.md`.
