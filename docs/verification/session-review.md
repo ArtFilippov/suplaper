@@ -1,5 +1,15 @@
 # Итоговое ревью сессии
 
+Актуализация 2026-12-20: **финальные исправления `7a6ab63` независимо приняты,
+N1–N4 RESOLVED; #11/#12 BLOCKED / OPEN**. Проверен diff `8a4ffff..7a6ab63`:
+явные standalone/slot очереди, reusable Metadata/Exchange fakes, разделённые
+recovery/live assertions и публичный CLI монолитного probe. Workflow идентичен
+`60ddf48`, тесты не ослаблены. Свежие узкие проверки: 5 client/queue + 8 remote HTTP
+tests passed, без skips. Одна новая production Collector metadata GET-попытка с
+паузой 180 s получила настоящий 429; полное тело сохранено. Дополнительных live
+запросов нет. #11 AC1 и #12 AC5/AC7 не завершены; #10 CLOSED, #1 OPEN.
+[Финальный независимый отчёт, команды и hashes](issue-12-final-independent.md).
+
 Актуализация 2026-12-20: **#12 BLOCKED после свежей независимой приёмки, issue OPEN**.
 Проверены `fe59670..d7f0b06`, весь workflow идентичен `60ddf48`. Новые независимые
 проверки пяти контейнеров на saved metadata, lifecycle каждого сервиса, default Bash

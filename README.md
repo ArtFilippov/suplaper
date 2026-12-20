@@ -339,6 +339,10 @@ SUPLAPER_REMOTE=1 SUPLAPER_LIVE=1 SEMANTIC_SCHOLAR_PAUSE=180 \
 search получил настоящий Semantic Scholar 429. Полный live-набор, global200 и
 weekly/catchup/daily остаются непринятыми. #11 также OPEN из-за metadata-критерия.
 
+[Финальная независимая проверка исправлений `7a6ab63`](docs/verification/issue-12-final-independent.md):
+N1–N4 приняты, 13 узких тестов прошли; одна новая metadata GET-попытка после 180 s
+снова получила настоящий Scholar 429. #11/#12 остаются **BLOCKED / OPEN**.
+
 Правило дублей первоначального сбора проверяется детерминированно:
 
 ```bash
