@@ -1,10 +1,11 @@
 # Suplaper: сбор и обработка статей по расписанию
 
-Локальный монолит: настоящий Semantic Scholar → SQLite → ML-заглушка → серверный HTML.
+Монолит или приложение с отдельным Storage: настоящий Semantic Scholar → SQLite → ML-заглушка → серверный HTML.
 Нужны Python 3.13+, [uv](https://docs.astral.sh/uv/) и доступ к Semantic Scholar.
 
 **Docker/VDS:** [один образ и Compose, конфигурация, данные, reboot и SSH-туннель](docs/deployment.md).
 **Архитектура:** [зафиксированные Python-контракты монолита](docs/contracts.md).
+**Отдельный Storage (#10):** [два контейнера, запуск и приёмка](docs/deployment.md#отдельный-storage-10).
 
 ## Запуск
 
@@ -24,6 +25,17 @@
 Путь базы отсчитывается от конфигурационного файла. `port = 0` выбирает свободный порт;
 фактический адрес печатается в stdout. Остановка — Ctrl+C.
 При Ctrl+C или SIGTERM приложение дожидается текущей фоновой операции.
+
+Для отдельного Storage сначала запустите его, затем укажите HTTP-адрес приложению:
+
+```bash
+uv run --locked python -m suplaper.main.storage /absolute/path/storage/overview.sqlite3 --port 8001
+# В другом терминале; database в TOML задаёт только расположение PDF и lease приложения.
+uv run --locked python -m suplaper.main config.toml --storage-url http://127.0.0.1:8001
+```
+
+В этом режиме все операции хранения идут по HTTP; SQLite создаёт только Storage.
+`--manual` совместим с `--storage-url`. Монолит запускается прежней командой.
 
 ## Автоматическая работа
 
@@ -50,7 +62,8 @@
 весеннее время сдвигается вперёд на величину перехода. Просроченный слот выполняется при запуске,
 даже если очередное сегодняшнее время ещё не наступило.
 
-GUI работает на отдельном SQLite-соединении в режиме WAL и остаётся доступен при поиске,
+В монолите GUI работает на отдельном SQLite-соединении в режиме WAL; при отдельном Storage
+он использует HTTP-адаптер. GUI остаётся доступен при поиске,
 ожидании API, скачивании PDF и ML-обработке. Одновременно выполняется один координирующий цикл.
 Фоновые ошибки печатаются в stderr как `Background work failed: ...`; незавершённая работа
 проверяется снова через 60 секунд с дополнительной настроенной паузой перед каждым API-запросом.
@@ -204,8 +217,9 @@ keyword-only `queue` и `n`, проводит выбранные статьи ч
 `Weekly` координирует два вида сбора через `Workflow`, `Collection` и `Occurrence`;
 `Scheduled` оборачивает существующий `Master` через `Workflow`, `Occurrence` и `Journal`.
 `Calendar` рассчитывает последний локальный слот, `Agenda` сохраняет успешный суточный слот.
-Для будущих REST-адаптеров нужны те же контракты; транспорт и ресурсные границы меняются
-в сборке приложения, а не в `Master`. Браузер обращается к GUI напрямую.
+В #10 Storage, Collection, Queue, Overview и Journal уже имеют HTTP-адаптеры тех же
+контрактов; [маршруты и гарантии](docs/contracts.md#storage-rest-10). Транспорт и ресурсные
+границы меняются в сборке приложения, а не в `Master`. Браузер обращается к GUI напрямую.
 
 `Text.content(paper)` готовит один полный текст: `Pdf` скачивает/извлекает, `Abstract`
 добавляет fallback. Web Master получает этот контракт через обязательный keyword-only
@@ -238,6 +252,24 @@ SUPLAPER_LIVE=1 SEMANTIC_SCHOLAR_PAUSE=60 \
 
 uv run --locked --group dev python quard/check.py
 ```
+
+Проверки отдельного Storage используют те же внешние браузерные маршруты:
+
+```bash
+uv run --locked --group dev python -m unittest tests.suplaper.website.test_rest \
+  tests.suplaper.website.test_application.TestApplication.test_remote_storage_preserves_revision_and_deletion_after_restart -v
+
+SUPLAPER_LIVE=1 SEMANTIC_SCHOLAR_PAUSE=120 \
+  uv run --locked --group dev python -m unittest \
+  tests.suplaper.website.test_rest.TestRest.test_live_remote_storage_preserves_pdf_edits_and_deletion -v
+
+uv run --locked --group dev python docs/verification/issue-10-docker-probe.py \
+  /tmp/opencode/issue10-fresh --pause 120
+```
+
+Последняя команда создаёт новый изолированный Compose project; при настроенном
+host proxy добавьте `--proxy`. Источник остаётся настоящим, HTTP 429 — ошибка проверки.
+[Авторская проверка #10](docs/verification/issue-10.md); независимая приёмка ещё требуется.
 
 Правило дублей первоначального сбора проверяется детерминированно:
 

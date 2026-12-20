@@ -5,7 +5,7 @@ import sqlite3
 from pypdf import PdfReader
 
 
-def extraction(directory: Path) -> dict[str, int]:
+def extraction(directory: Path, *, work: str = "") -> dict[str, int]:
     with closing(
         sqlite3.connect(directory / "overview.sqlite3")
     ) as database:
@@ -16,7 +16,7 @@ def extraction(directory: Path) -> dict[str, int]:
         """).fetchall()
     lengths: dict[str, int] = {}
     for identity, text in entries:
-        path = directory / "overview.pdfs" / f"paper-{identity}.pdf"
+        path = (Path(work) if work else directory) / "overview.pdfs" / f"paper-{identity}.pdf"
         if path.exists():
             with path.open("rb") as stream:
                 content = "\n".join(page.extract_text() for page in PdfReader(stream).pages)

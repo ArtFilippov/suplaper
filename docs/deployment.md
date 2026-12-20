@@ -1,4 +1,4 @@
-# Монолит на WSL и VDS
+# Монолит на WSL/VDS и отдельный Storage в WSL
 
 Один образ, один контейнер `monolith`: Collector (Semantic Scholar и PDF), Storage
 (SQLite), ML service (`Blank`), Web Master и Python GUI (серверный HTML).
@@ -220,3 +220,91 @@ uv run --locked --group dev python docs/verification/issue-9-docker-probe.py \
 Авторские Docker-результаты и промежуточные ошибки:
 [runtime #9](verification/issue-9-docker.md); прежние Python/WSL-проверки:
 [issue #9](verification/issue-9.md).
+
+## Отдельный Storage (#10)
+
+`compose.storage.yaml` — самостоятельный общий Compose для двух контейнеров:
+
+- `storage`: SQLite, транзакции, очереди, состояния, строки и REST на `8001` внутри сети;
+- `application`: Collector, ML-заглушка, неизменённый Web Master и GUI на `8000`.
+
+Один production-образ собирается сервисом `storage` и используется обоими контейнерами.
+Браузер по-прежнему обращается непосредственно к GUI; маршруты формы не меняются.
+
+Используйте прежние `config.docker.example.toml` и `.env.example`. `database` в TOML
+приложения — `/data/overview.sqlite3`, но в удалённом режиме этот файл приложение
+**не открывает и не создаёт**: путь задаёт соседние `overview.pdfs` и `overview.daily.lock`.
+Настоящая база отдельно задана командой Storage: `/data/overview.sqlite3` в другом volume.
+
+```bash
+docker compose -f compose.storage.yaml config --quiet
+docker compose -f compose.storage.yaml up --build -d
+docker compose -f compose.storage.yaml ps
+docker compose -f compose.storage.yaml logs -f application storage
+curl --fail-with-body http://127.0.0.1:8000/
+
+docker compose -f compose.storage.yaml restart storage
+docker compose -f compose.storage.yaml up -d --no-deps --force-recreate storage
+docker compose -f compose.storage.yaml stop
+docker compose -f compose.storage.yaml start
+docker compose -f compose.storage.yaml down
+```
+
+GUI опубликован только на loopback хоста (`SUPLAPER_PORT`). Storage не публикует
+host port; `depends_on: service_healthy` дожидается настоящего чтения SQLite через REST.
+Оба сервиса имеют `unless-stopped` и штатный SIGTERM. Healthcheck GUI включает удалённое
+чтение строк; успешный healthcheck не означает успешный сбор Semantic Scholar.
+
+При временной недоступности Storage браузер получает `502`, а незавершённый фоновый
+цикл не отмечается успешным. Приложение остаётся запущенным: после восстановления
+Storage следующие HTTP-запросы снова работают; автоматическая работа проверяется раз
+в 60 секунд. HTTP-клиент не делает скрытых повторов. При старте без доступного Storage
+приложение завершается с причиной, а Compose применяет restart policy.
+
+### Постоянные данные двухконтейнерного этапа
+
+| Volume | Владелец | Содержимое |
+| --- | --- | --- |
+| `<project>_storage` | Только Storage | SQLite, WAL/SHM, метаданные, тексты, анализы, ошибки, граница сбора, суточные слоты/попытки, строки, правки и удаления. |
+| `<project>_work` | Только application | Скачанные PDF и lease одного координирующего процесса. |
+
+Volumes не разделяются между сервисами. Файловый lease остаётся у одного приложения;
+несколько реплик координатора на разных машинах этим этапом не предусмотрены.
+Для резервной копии остановите оба сервиса и архивируйте оба `/data`, аналогично монолиту:
+
+```bash
+docker compose -f compose.storage.yaml stop
+docker compose -f compose.storage.yaml run --rm -T --no-deps --entrypoint tar storage \
+  -C /data -czf - . > /srv/backups/suplaper-storage.tar.gz
+docker compose -f compose.storage.yaml run --rm -T --no-deps --entrypoint tar application \
+  -C /data -czf - . > /srv/backups/suplaper-work.tar.gz
+docker compose -f compose.storage.yaml start
+```
+
+`down` сохраняет volumes; `down -v` удаляет их. Старый монолитный `<project>_data`
+не подключается к этому этапу автоматически. Для переноса остановленной монолитной
+базы восстановите согласованную SQLite/WAL/SHM в Storage volume, PDF и lease — в work
+volume с владельцем UID/GID 10001. Не запускайте монолит и Storage над одной базой.
+
+### Приёмка двух контейнеров
+
+```bash
+uv run --locked --group dev python docs/verification/issue-10-docker-probe.py \
+  /tmp/opencode/issue10-fresh --pause 120
+```
+
+Каталог должен быть новым. При необходимости передать существующие host proxy добавьте
+`--proxy`; внутренний `storage` включён в `NO_PROXY`. `--port 18080` меняет только
+локальный порт проверки. Проверка не требует пользовательской базы или SQL-подготовки.
+
+Probe повторяет путь #9: настоящий Semantic Scholar, автоматический initial/daily,
+`Blank`, полный PDF и fallback аннотации, все 12 полей формы, удаление, guards против
+повторного анализа. Затем отдельно проверяет выход PID1 Storage с автоматическим
+рестартом при живом application, пересоздание каждого контейнера, повторные HTTP-циклы,
+stop/start, SQLite integrity/WAL, отсутствие SQLite у application и ровно два контейнера.
+JSON, команды, логи и остановленные копии обоих volumes остаются в заданном каталоге;
+удаляются только Docker-ресурсы созданного probe project.
+
+429, другой API-сбой, отсутствие двух строк/PDF или нарушение инвариантов завершают
+probe ошибкой. [Фактические результаты и промежуточные сбои #10](verification/issue-10.md).
+Проверка автора не заменяет свежую независимую приёмку и не закрывает issue.

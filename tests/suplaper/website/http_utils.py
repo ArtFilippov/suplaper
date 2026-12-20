@@ -13,20 +13,24 @@ from urllib.error import HTTPError
 
 
 @contextmanager
-def site(directory: Path, queries: Sequence[str] = ('"Attention Is All You Need for KV Cache in Diffusion LLMs"',), *, timeout: float = 40.0, n: int = 200, automatic: bool = False, abrupt: bool = False) -> Generator[str]:
+def site(directory: Path, queries: Sequence[str] = ('"Attention Is All You Need for KV Cache in Diffusion LLMs"',), *, timeout: float = 40.0, n: int = 200, automatic: bool = False, abrupt: bool = False, storage: str = "") -> Generator[str]:
     configuration = directory / "config.toml"
     _ = configuration.write_text(
         f'queries = {json.dumps(list(queries))}\ndatabase = "overview.sqlite3"\nhost = "127.0.0.1"\nport = 0\nn = {n}\nweekly_day = "mon"\nweekly_time = "03:00"\ndaily_time = "04:00"\ntimezone = "UTC"\n',
         encoding="utf-8",
     )
+    arguments = [
+        sys.executable, "-m", "suplaper.main",
+        str(configuration)
+    ]
+    if not automatic:
+        arguments.append("--manual")
+    if storage:
+        arguments.extend(["--storage-url", storage])
     with (directory / "stderr.log").open(
         "w+", encoding="utf-8"
     ) as log, subprocess.Popen(
-        [
-            sys.executable, "-m", "suplaper.main",
-            str(configuration),
-            *([] if automatic else ["--manual"])
-        ],
+        arguments,
         stdout=subprocess.PIPE, stderr=log, text=True,
         env={
             **os.environ,

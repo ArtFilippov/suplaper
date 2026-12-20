@@ -57,10 +57,10 @@ def snapshot(directory: Path) -> dict[str, str | int]:
     )
 
 
-def completion(directory: Path, *, previous: str = "", timeout: float = 900) -> dict[str, str | int]:
+def completion(directory: Path, *, previous: str = "", timeout: float = 900, log: str = "stderr.log") -> dict[str, str | int]:
     deadline = monotonic() + timeout
     while monotonic() < deadline:
-        diagnostic = (directory / "stderr.log").read_text(encoding="utf-8")
+        diagnostic = (directory / log).read_text(encoding="utf-8")
         if "Background work failed:" in diagnostic:
             raise RuntimeError(diagnostic)
         state = snapshot(directory)

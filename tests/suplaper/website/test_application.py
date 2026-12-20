@@ -18,10 +18,67 @@ from .monolith_utils import extraction, files
 from .preparation_utils import document, echo, processing, seed
 from .review_utils import finality, form, invariants, status, submission, values
 from .schedule_utils import completion, held, rewind, snapshot
+from .distributed_utils import storage
 
 
 # The overview observed through a real local HTTP connection.
 class TestApplication(TestCase):
+    def test_remote_storage_preserves_revision_and_deletion_after_restart(self) -> None:
+        expected = values('Удалённое хранилище <>&"\n+%')
+        with TemporaryDirectory() as directory, TemporaryDirectory() as application:
+            path = Path(directory)
+            with storage(path) as remote, site(
+                Path(application),
+                storage=remote
+            ) as address:
+                backlog(
+                    path,
+                    (
+                        (
+                            "first", "2025", 2
+                        ),
+                        (
+                            "second", "2025", 1
+                        )
+                    )
+                )
+                published = identities(
+                    cycle(address)
+                )
+                submission(
+                    address, "/save?paperId=first", expected
+                )
+                submission(
+                    address, "/delete?paperId=second", {}
+                )
+            finality(path)
+            with storage(path) as remote, site(
+                Path(application),
+                storage=remote
+            ) as address:
+                visible = identities(
+                    cycle(address)
+                )
+                restored = form(
+                    address, "first"
+                )
+            local = Path(application) / "overview.sqlite3"
+            absent = not local.exists()
+        self.assertEqual(
+            (
+                set(published),
+                visible, restored, absent
+            ),
+            (
+                {
+                    "first", "second"
+                },
+                ["first"],
+                expected, True
+            ),
+            "Remote Storage lost edits, resurrected a row, repeated analysis or created application SQLite"
+        )
+
     def test_live_automatic_monolith_preserves_pdf_edits_and_deletion(self) -> None:
         require()
         queries = (os.environ.get(
