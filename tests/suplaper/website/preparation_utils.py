@@ -5,6 +5,7 @@ from io import BytesIO
 import json
 import os
 from pathlib import Path
+from socket import socket
 import sqlite3
 from threading import Thread
 from urllib.request import build_opener
@@ -37,6 +38,35 @@ def echo(directory: Path) -> Model:
         directory / "inputs.jsonl",
         layout()
     )
+
+
+def transmit(connection: socket) -> None:
+    with closing(
+        connection.accept()[0]
+    ) as response:
+        response.settimeout(10)
+        _ = response.recv(65536)
+        response.sendall(b"HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\nConnection: close\r\n\r\n10\r\n%PDF-")
+
+
+@contextmanager
+def interruption() -> Generator[str]:
+    with socket() as connection:
+        connection.bind(
+            (
+                "127.0.0.1", 0
+            )
+        )
+        connection.listen()
+        connection.settimeout(10)
+        thread = Thread(
+            target=transmit, args=(connection,)
+        )
+        thread.start()
+        try:
+            yield f"http://127.0.0.1:{connection.getsockname()[1]}/pdf"
+        finally:
+            thread.join(timeout=10)
 
 
 @contextmanager

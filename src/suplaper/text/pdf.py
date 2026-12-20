@@ -1,4 +1,5 @@
 from dataclasses import dataclass
+from http.client import HTTPException
 from pathlib import Path
 from shutil import copyfileobj
 from tempfile import TemporaryDirectory
@@ -37,16 +38,18 @@ class Pdf(Text):
                 ),
                 timeout=self.timeout
             )
+            with response, TemporaryDirectory(dir=self.directory) as directory:
+                staging = Path(directory) / "download.pdf"
+                with staging.open("wb") as stream:
+                    copyfileobj(
+                        response, stream
+                    )
+                _ = staging.replace(path)
         except HTTPError as exception:
             with exception:
                 raise ValueError(f"PDF download HTTP {exception.code}: {url}") from exception
-        with response, TemporaryDirectory(dir=self.directory) as directory:
-            staging = Path(directory) / "download.pdf"
-            with staging.open("wb") as stream:
-                copyfileobj(
-                    response, stream
-                )
-            _ = staging.replace(path)
+        except HTTPException as exception:
+            raise ValueError(f"PDF download failed: {url}: {exception}") from exception
         try:
             with path.open("rb") as stream:
                 text = "\n".join(page.extract_text() for page in PdfReader(stream).pages)

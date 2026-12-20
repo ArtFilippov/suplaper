@@ -10,7 +10,7 @@ from suplaper.model.fixed import Fixed
 from suplaper.website.document import Document
 
 from .http_utils import cycle, require, site
-from .preparation_utils import document, echo, processing, rejection, response, seed, server
+from .preparation_utils import document, echo, interruption, processing, rejection, response, seed, server
 
 
 # Text preparation failures observed at the application's real HTTP boundary.
@@ -129,6 +129,44 @@ class TestWebsite(TestCase):
                 content = cycle(address)
         self.assertIn(
             "Available abstract after extraction failure", content, "Malformed PDF did not fall back to the available abstract"
+        )
+
+    def test_interrupted_download_uses_abstract(self) -> None:
+        with TemporaryDirectory() as directory:
+            path = Path(directory)
+            with interruption() as source, processing(
+                path,
+                echo(path)
+            ) as address:
+                seed(
+                    path, pdf=source, abstract="Available abstract after interrupted download"
+                )
+                content = cycle(address)
+        self.assertIn(
+            "Available abstract after interrupted download", content, "An interrupted PDF download did not fall back to the available abstract"
+        )
+
+    def test_interrupted_download_without_abstract_records_failure(self) -> None:
+        with TemporaryDirectory() as directory:
+            path = Path(directory)
+            with interruption() as source, processing(
+                path,
+                echo(path)
+            ) as address:
+                seed(
+                    path, pdf=source, abstract=""
+                )
+                _ = cycle(address)
+                with closing(
+                    sqlite3.connect(path / "overview.sqlite3")
+                ) as database:
+                    counts = (
+                        database.execute("SELECT (SELECT count(*) FROM papers), (SELECT count(*) FROM analyses), (SELECT count(*) FROM rows), (SELECT reason FROM failures)")
+                        .fetchone()
+                    )
+        self.assertTrue(
+            counts[:3] == (1, 0, 0) and "PDF download failed" in counts[3],
+            "An interrupted download without an abstract did not retain metadata and a diagnostic failure without publication"
         )
 
     def test_empty_pdf_uses_abstract(self) -> None:
