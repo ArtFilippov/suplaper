@@ -112,6 +112,13 @@
       "source": "mattpocock/skills",
       "sourceType": "github"
     },
+    "lplan": {
+      "commit": "fef030e782c9acc4304d5bbbf185610fb03f0bd9",
+      "computedHash": "ed00b63ab16463b3336c940f97019bf13a54c4c577db24627a2146e160d93329",
+      "skillPath": "skills/lplan/SKILL.md",
+      "source": "lucasmeijer/lucas-skills",
+      "sourceType": "github"
+    },
     "migrate-to-shoehorn": {
       "commit": "6634aff3416b6cd9cc6ac825ab68349096ff35eb",
       "computedHash": "a63549df6d5b5c6595029f8c504ccf31a12f01312f03db70da4b45cb10ba5ca8",
