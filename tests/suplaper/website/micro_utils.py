@@ -43,7 +43,7 @@ def distributed(directory: Path, model: Model, queries: Sequence[str], *, n: int
                     ports.storage(),
                     ports.collection(),
                     ports.overview(),
-                    ports.queue,
+                    ports.slot,
                     ports.journal(),
                     Daily(
                         database,
@@ -101,7 +101,7 @@ def distributed(directory: Path, model: Model, queries: Sequence[str], *, n: int
                         text=Prepared(
                             transport(collected)
                         ),
-                        queue=remote.queue(""),
+                        queue=remote.queue(),
                         n=n
                     )
                 ),

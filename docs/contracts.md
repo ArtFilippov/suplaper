@@ -101,11 +101,13 @@ git diff --exit-code 60ddf48 -- src/suplaper/workflow
 | `Storage` | `storage.remote.Remote` |
 | `Collection` | `storage.harvested.Harvested` |
 | `Overview` | `storage.revision.Revision` |
-| `Queue` | `storage.pending.Pending` (самостоятельная очередь либо конкретный слот) |
+| `Queue` | `storage.candidates.Candidates` (самостоятельная выборка), `storage.pending.Pending` (конкретный слот) |
 | `Journal` | `schedule.history.History` |
 
 `storage.Persistence` группирует эти порты для сборки; `Ports` связывает их без знания
-транспорта. `Connection` выполняет запросы с тайм-аутом 40 секунд и без скрытых повторов.
+транспорта. `queue()` возвращает самостоятельную очередь, `slot(slot)` — очередь
+конкретного суточного слота; пустая строка не выбирает вид очереди.
+`Connection` выполняет запросы с тайм-аутом 40 секунд и без скрытых повторов.
 `Payload` проверяет типы JSON на границе. Метаданные передаются строкой исходного JSON,
 а затем восстанавливаются как `Paper`; отсутствие PDF/аннотации не меняет идентичность.
 

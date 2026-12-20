@@ -33,8 +33,12 @@ class Ports(Persistence):
         return self.edition
 
     @override
-    def queue(self, slot: str) -> Queue:
-        return self.pending(slot) if slot else self.daily
+    def queue(self) -> Queue:
+        return self.daily
+
+    @override
+    def slot(self, slot: str) -> Queue:
+        return self.pending(slot)
 
     @override
     def journal(self) -> Journal:

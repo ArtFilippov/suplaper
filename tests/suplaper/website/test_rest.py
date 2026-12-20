@@ -1,7 +1,6 @@
 from contextlib import closing, ExitStack
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
-import os
 from pathlib import Path
 import sqlite3
 import socket
@@ -12,19 +11,17 @@ import json
 from tempfile import TemporaryDirectory
 from threading import Event
 from unittest import TestCase
-from urllib.parse import urlencode, urlsplit
+from urllib.parse import urlsplit
 
 from suplaper.website.document import Document
-from suplaper.main.model import application as inference
-from suplaper.model.fixed import Fixed
 from suplaper.main.__main__ import transport
 
 from .daily_utils import backlog, identities
 from .distributed_utils import service, storage
-from .http_utils import cycle, failure, page, require, site
-from .monolith_utils import extraction, files
+from .http_utils import cycle, failure, page, site
 from .preparation_utils import document, server
-from .review_utils import finality, form, invariants, status, submission, values
+from .review_utils import finality, form, status, values
+from .rest_utils import live, recovery
 from .schedule_utils import completion, held, rewind
 
 
@@ -109,70 +106,60 @@ class TestRest(TestCase):
             "An unavailable Collector became an empty successful initial collection"
         )
 
-    def test_invalid_remote_analysis_recovers_without_restarting_application(self) -> None:
-        with TemporaryDirectory() as directory, TemporaryDirectory() as application:
-            path, work = Path(directory), Path(application)
-            with storage(path) as remote, service(
-                work, "collector",
+    def test_invalid_remote_analysis_is_not_final(self) -> None:
+        self.assertEqual(
+            recovery()["rejected"],
+            [], "Malformed remote ML produced a final analysis"
+        )
+
+    def test_invalid_remote_analysis_is_not_published(self) -> None:
+        self.assertEqual(
+            recovery()["before"],
+            [], "Malformed remote ML produced a visible row"
+        )
+
+    def test_invalid_remote_analysis_retains_each_failure(self) -> None:
+        failures = recovery()["failures"]
+        self.assertEqual(
+            recovery()["schema"],
+            [
                 (
-                    str(work / "overview.pdfs"),
+                    "first", True
+                ),
+                (
+                    "second", True
                 )
-            ) as collector, ExitStack() as processes:
-                with server(
-                    inference(
-                        Fixed({"summary": 42})
-                    )
-                ) as model:
-                    address = processes.enter_context(
-                        site(
-                            work, storage=remote, collector=collector, model=model
-                        )
-                    )
-                    backlog(
-                        path,
-                        (
-                            (
-                                "first", "2025", 2
-                            ),
-                            (
-                                "second", "2025", 1
-                            )
-                        )
-                    )
-                    before = identities(
-                        cycle(address)
-                    )
-                    port = urlsplit(model).port or 0
-                with service(
-                    work, "model", (), port=port
-                ):
-                    after = identities(
-                        cycle(address)
-                    )
-                finality(path)
-                _ = submission(
-                    address, "/save?paperId=first",
-                    values("Manual <>&")
-                )
-                _ = submission(
-                    address, "/delete?paperId=second", {}
-                )
-                restored = identities(
-                    cycle(address)
-                )
-                edited = form(
-                    address, "first"
-                )
-            with closing(
-                sqlite3.connect(path / "overview.sqlite3")
-            ) as database:
-                failures = (
-                    database.execute("SELECT reason FROM failures")
-                    .fetchall()
-                )
-        self.assertTrue(
-            before == [] and after == ["first", "second"] and restored == ["first"] and edited == values("Manual <>&") and len(failures) == 2 and all("non-text" in row[0] for row in failures),
-            "Malformed remote ML became success, lost failures or failed to recover while preserving edits and deletion"
+            ],
+            f"Remote schema failures lost their identities or original causes: {failures!r}"
+        )
+
+    def test_remote_analysis_recovers_without_restarting_application(self) -> None:
+        self.assertEqual(
+            recovery()["after"],
+            [
+                "first", "second"
+            ],
+            "Valid remote ML did not recover both articles"
+        )
+
+    def test_recovered_analysis_does_not_overwrite_edits(self) -> None:
+        self.assertEqual(
+            recovery()["edited"],
+            values("Manual <>&"),
+            "Repeated remote processing overwrote manual edits"
+        )
+
+    def test_recovered_analysis_does_not_resurrect_deletions(self) -> None:
+        self.assertEqual(
+            recovery()["restored"],
+            ["first"], "Repeated remote processing resurrected the removed row"
+        )
+
+    def test_recovered_analysis_is_not_attempted_again(self) -> None:
+        self.assertEqual(
+            recovery()["repeated"],
+            recovery()["failures"],
+            "Finality guards recorded another analysis or text preparation after recovery"
         )
 
     def test_remote_collector_retains_complete_pdf_and_abstract(self) -> None:
@@ -540,75 +527,92 @@ class TestRest(TestCase):
             before == [] and after == ["article"] and blank == values("") and len(failures) == 1 and "Publication unavailable" in failures[0][0], "Remote publication failure lost its final analysis, failure history or blank fields during recovery"
         )
 
-    def test_live_remote_storage_preserves_pdf_edits_and_deletion(self) -> None:
-        require()
-        queries = (
-            os.environ.get(
-                "SUPLAPER_MONOLITH_QUERY", '"Leveraging large language models for rare disease named entity recognition" | "Attention Is All You Need for KV Cache in Diffusion LLMs"'
-            ),
+    def test_live_remote_blank_contains_all_empty_fields(self) -> None:
+        self.assertEqual(
+            live()["blank"],
+            live()["empty"],
+            "Remote Blank omitted fields or published nonempty values"
         )
-        expected = {name: name + ': Storage <>&"\n+%' for name in values("")}
-        with TemporaryDirectory() as directory, TemporaryDirectory() as application:
-            path, work = Path(directory), Path(application)
-            with ExitStack() as processes:
-                with storage(path) as remote:
-                    address = processes.enter_context(
-                        site(
-                            work, queries, automatic=True, storage=remote
-                        )
-                    )
-                    initial = completion(
-                        path,
-                        log=str(work / "stderr.log")
-                    )
-                    published = identities(
-                        page(address)
-                    )
-                    if len(published) < 2:
-                        raise RuntimeError("The real source did not publish two remote articles")
-                    blank = all(form(address, identity) == values("") for identity in published)
-                    extracted = extraction(
-                        path,
-                        work=str(work)
-                    )
-                    original = invariants(path)
-                    documents = files(work)
-                    _ = submission(
-                        address,
-                        "/save?" + urlencode({"paperId": published[-1]}),
-                        expected
-                    )
-                    _ = submission(
-                        address,
-                        "/delete?" + urlencode({"paperId": published[0]}),
-                        {}
-                    )
-                    finality(path)
-                    port = urlsplit(remote).port or 0
-                with storage(
-                    path, port=port
-                ):
-                    visible = identities(
-                        cycle(address)
-                    )
-                    edited = form(
-                        address, published[-1]
-                    )
-            with storage(path) as remote, site(
-                work, queries, automatic=True, storage=remote
-            ) as address:
-                final = completion(
-                    path,
-                    log=str(work / "stderr.log")
-                )
-                restored = form(
-                    address, published[-1]
-                )
-                retained = invariants(path)
-                unchanged = files(work) == documents
-            print(
-                f"Live remote Storage: initial={initial}; PDF characters={extracted}; final={final}; visible={visible}; independent Storage and application restarts", flush=True
-            )
-        self.assertTrue(
-            blank and bool(extracted) and edited == restored == expected and retained == original and visible == published[1:] and initial == final and unchanged, "The real-source distributed application lost PDF text, final analysis, edits, deletion or schedule across Storage and application restarts"
+
+    def test_live_remote_pdf_reaches_analysis_in_full(self) -> None:
+        self.assertNotEqual(
+            live()["extracted"],
+            {}, "No complete real PDF text reached remote analysis"
+        )
+
+    def test_live_remote_storage_preserves_edits(self) -> None:
+        self.assertEqual(
+            live()["edited"],
+            live()["expected"],
+            "A Storage restart lost manual edits"
+        )
+
+    def test_live_remote_application_preserves_edits(self) -> None:
+        self.assertEqual(
+            live()["restored"],
+            live()["expected"],
+            "An application restart lost manual edits"
+        )
+
+    def test_live_remote_deletion_remains_hidden(self) -> None:
+        self.assertEqual(
+            live()["visible"],
+            live()["remaining"],
+            "A remote restart resurrected the deleted row"
+        )
+
+    def test_live_remote_metadata_survives_restart(self) -> None:
+        self.assertEqual(
+            live()["metadata_after"],
+            live()["metadata"],
+            "Remote restarts changed source metadata"
+        )
+
+    def test_live_remote_analysis_remains_final(self) -> None:
+        self.assertEqual(
+            live()["analyses_after"],
+            live()["analyses"],
+            "Remote restarts changed final analyses"
+        )
+
+    def test_live_remote_publication_time_is_not_reset(self) -> None:
+        self.assertEqual(
+            live()["publication_after"],
+            live()["publication"],
+            "Remote restarts reset publication times or duplicated durable rows"
+        )
+
+    def test_live_remote_text_remains_complete_after_restart(self) -> None:
+        self.assertEqual(
+            live()["inputs"],
+            live()["prepared"],
+            "Remote restarts changed the saved full model input"
+        )
+
+    def test_live_remote_schedule_does_not_repeat(self) -> None:
+        self.assertEqual(
+            live()["daily_after"],
+            live()["daily"],
+            "Remote restarts repeated a completed daily slot"
+        )
+
+    def test_live_remote_boundary_survives_restart(self) -> None:
+        self.assertEqual(
+            live()["boundary_after"],
+            live()["boundary"],
+            "Remote restarts lost or advanced the collection boundary"
+        )
+
+    def test_live_remote_restart_does_not_repeat_failed_attempts(self) -> None:
+        self.assertEqual(
+            live()["failures_after"],
+            live()["failures"],
+            "Remote restarts recorded failures after final analyses"
+        )
+
+    def test_live_remote_pdf_files_survive_restart(self) -> None:
+        self.assertEqual(
+            live()["saved"],
+            live()["documents"],
+            "Remote restarts lost or changed Collector PDF files"
         )

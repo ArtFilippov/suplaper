@@ -290,7 +290,7 @@ uv run --locked --group dev python -m unittest tests.suplaper.website.test_rest 
 
 SUPLAPER_LIVE=1 SEMANTIC_SCHOLAR_PAUSE=120 \
   uv run --locked --group dev python -m unittest \
-  tests.suplaper.website.test_rest.TestRest.test_live_remote_storage_preserves_pdf_edits_and_deletion -v
+  tests.suplaper.website.test_rest -v
 
 uv run --locked --group dev python docs/verification/issue-10-docker-probe.py \
   /tmp/opencode/issue10-fresh --pause 120

@@ -41,6 +41,7 @@ from suplaper.storage.remote import Remote
 from suplaper.storage.harvested import Harvested
 from suplaper.storage.revision import Revision
 from suplaper.storage.pending import Pending
+from suplaper.storage.candidates import Candidates
 from suplaper.storage.ports import Ports
 from suplaper.schedule.history import History
 from suplaper.storage.connection import Connection
@@ -390,7 +391,7 @@ def documents(settings: Configuration) -> Path:
     )
 
 
-def coordinator(persistence: Persistence, settings: Settings, slot: str) -> Workflow:
+def coordinator(persistence: Persistence, settings: Settings, queue: Queue) -> Workflow:
     return composition(
         persistence.storage(),
         persistence.collection(),
@@ -398,7 +399,7 @@ def coordinator(persistence: Persistence, settings: Settings, slot: str) -> Work
             persistence.storage(),
             persistence.overview()
         ),
-        persistence.queue(slot),
+        queue,
         settings=settings
     )
 
@@ -436,7 +437,7 @@ def continuation(persistence: Persistence, settings: Settings, stop: Event, lock
             )
         ),
         portion(
-            lambda slot: coordinator(persistence, settings, slot),
+            lambda slot: coordinator(persistence, settings, persistence.slot(slot)),
             calendar(
                 tuple(
                     range(7)
@@ -508,9 +509,16 @@ def repository(exchange: Exchange, documents: Documents) -> Persistence:
         Revision(exchange),
         lambda slot: Pending(exchange, documents, slot),
         History(exchange),
-        Pending(
-            exchange, documents, ""
+        Candidates(
+            exchange, documents
         )
+    )
+
+
+def manual(persistence: Persistence, settings: Settings) -> Workflow:
+    return coordinator(
+        persistence, settings,
+        persistence.queue()
     )
 
 
@@ -537,8 +545,8 @@ def remote(settings: Settings, address: str, *, automatic: bool) -> None:
         settings,
         frontend(
             Exclusive(
-                coordinator(
-                    persistence, settings, ""
+                manual(
+                    persistence, settings
                 ),
                 lock
             ),

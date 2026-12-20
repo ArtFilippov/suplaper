@@ -67,7 +67,7 @@ def queries(persistence: Persistence) -> Mapping[str, Query]:
         return {"history": list(persistence.journal().history(identity))}
 
     def queue(identity: str, message: Message) -> Mapping[str, object]:
-        return {"papers": [paper.metadata() for paper in persistence.queue("").pending(message.integer("n"))]}
+        return {"papers": [paper.metadata() for paper in persistence.queue().pending(message.integer("n"))]}
 
     def slot(identity: str, message: Message) -> Mapping[str, object]:
         if not identity:
@@ -75,7 +75,7 @@ def queries(persistence: Persistence) -> Mapping[str, Query]:
         # A request consumes one claim, without completing its suspended attempt.
         # The next request settles prior durable results/failures before advancing.
         for paper in (
-            persistence.queue(identity)
+            persistence.slot(identity)
             .pending(
                 message.integer("n")
             )

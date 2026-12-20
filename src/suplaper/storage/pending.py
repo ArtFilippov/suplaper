@@ -18,16 +18,19 @@ class Pending(Queue):
 
     @override
     def pending(self, n: int) -> Iterable[Paper]:
-        path = "/slots/" + quote(self.slot, safe="") if self.slot else "/queue"
         while True:
             contents = (
                 self.exchange.response(
-                    "POST", path, {"n": n}
+                    "POST",
+                    "/slots/" +
+                    quote(
+                        self.slot, safe=""
+                    ), {"n": n}
                 ).strings("papers")
             )
             for content in contents:
                 yield self.documents.paper(
                     content.encode("utf-8")
                 )
-            if not self.slot or not contents:
+            if not contents:
                 break
