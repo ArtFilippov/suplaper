@@ -1,0 +1,80 @@
+from collections.abc import Generator
+from contextlib import contextmanager
+import os
+from pathlib import Path
+import selectors
+import subprocess
+import sys
+from time import sleep
+from unittest import SkipTest
+from urllib.request import urlopen
+from urllib.error import HTTPError
+
+
+@contextmanager
+def site(directory: Path, query: str = '"Attention Is All You Need for KV Cache in Diffusion LLMs"') -> Generator[str]:
+    configuration = directory / "config.toml"
+    _ = configuration.write_text(
+        f'query = \'{query}\'\ndatabase = "overview.sqlite3"\nhost = "127.0.0.1"\nport = 0\n',
+        encoding="utf-8",
+    )
+    with subprocess.Popen(
+        [
+            sys.executable, "-m", "suplaper.main",
+            str(configuration)
+        ],
+        stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+        env=os.environ.copy()
+    ) as process:
+        try:
+            if process.stdout is None:
+                raise RuntimeError("Application stdout is unavailable")
+            with selectors.DefaultSelector() as selector:
+                _ = selector.register(
+                    process.stdout, selectors.EVENT_READ
+                )
+                if not selector.select(timeout=15):
+                    raise RuntimeError("Application did not announce its HTTP address")
+            address = (
+                process.stdout.readline()
+                .strip()
+            )
+            if not address.startswith("http://127.0.0.1:"):
+                raise RuntimeError(
+                    "Application failed to start: " + process.communicate(timeout=5)[1]
+                )
+            yield address
+        finally:
+            process.terminate()
+            _ = process.communicate(timeout=10)
+
+
+def page(address: str) -> str:
+    with urlopen(
+        address, timeout=60
+    ) as response:
+        return (
+            response.read()
+            .decode("utf-8")
+        )
+
+
+def require() -> None:
+    if os.environ.get("SUPLAPER_LIVE") != "1":
+        raise SkipTest("requires explicit live Semantic Scholar access")
+
+
+def cycle(address: str) -> str:
+    sleep(5)
+    try:
+        response = urlopen(
+            address + "/cycle", data=b"", timeout=60
+        )
+    except HTTPError as exception:
+        with exception:
+            raise RuntimeError(f"HTTP {exception.code}: {exception.read().decode('utf-8')}") from exception
+    with response:
+        return (
+            response.read()
+            .decode("utf-8")
+        )

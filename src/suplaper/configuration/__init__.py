@@ -1,0 +1,1 @@
+from suplaper.configuration.configuration import Configuration as Configuration

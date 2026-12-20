@@ -15,3 +15,7 @@ wheels/
 /.quard/cache/
 /.tach/
 /tach.toml
+
+# Local overview configuration and persistent data
+/config.toml
+/data/

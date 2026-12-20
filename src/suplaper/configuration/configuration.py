@@ -1,0 +1,13 @@
+from pathlib import Path
+from typing import Protocol
+
+
+# The minimal local deployment and scholarly query settings.
+class Configuration(Protocol):
+    def query(self) -> str: ...
+
+    def database(self) -> Path: ...
+
+    def host(self) -> str: ...
+
+    def port(self) -> int: ...

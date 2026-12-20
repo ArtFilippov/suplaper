@@ -1,0 +1,13 @@
+from collections.abc import Mapping
+from typing import Protocol
+
+
+# A source article, independent of its eventual overview row.
+class Paper(Protocol):
+    def identity(self) -> str: ...
+
+    def metadata(self) -> str: ...
+
+    def text(self) -> str: ...
+
+    def cells(self) -> Mapping[str, str]: ...

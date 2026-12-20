@@ -1,0 +1,115 @@
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
+import json
+from sqlite3 import Connection
+from typing import override
+
+from suplaper.clock import Clock
+from suplaper.documents import Documents
+from suplaper.layout import Layout
+from suplaper.paper import Paper
+from suplaper.storage import Storage
+
+
+# A SQLite-backed overview whose analysis and publication have separate commits.
+@dataclass(frozen=True)
+class Sqlite(Storage):
+    database: Connection
+    documents: Documents
+    layout: Layout
+    clock: Clock
+
+    @override
+    def prepare(self) -> None:
+        with self.database as database:
+            _ = database.executescript("""
+                CREATE TABLE IF NOT EXISTS papers (
+                    paper_id TEXT PRIMARY KEY,
+                    metadata TEXT NOT NULL,
+                    abstract TEXT NOT NULL
+                );
+                CREATE TABLE IF NOT EXISTS analyses (
+                    paper_id TEXT PRIMARY KEY REFERENCES papers(paper_id),
+                    result TEXT NOT NULL
+                );
+                CREATE TABLE IF NOT EXISTS rows (
+                    paper_id TEXT PRIMARY KEY REFERENCES analyses(paper_id),
+                    added TEXT NOT NULL,
+                    content TEXT NOT NULL
+                );
+            """)
+
+    @override
+    def save(self, paper: Paper) -> None:
+        with self.database as database:
+            _ = database.execute(
+                "INSERT INTO papers VALUES (?, ?, ?) ON CONFLICT(paper_id) DO NOTHING",
+                (
+                    paper.identity(),
+                    paper.metadata(),
+                    paper.text()
+                )
+            )
+
+    @override
+    def paper(self, identity: str) -> Paper:
+        with self.database as database:
+            row = (
+                database.execute(
+                    "SELECT metadata FROM papers WHERE paper_id = ?", (identity,)
+                ).fetchone()
+            )
+        if row is None:
+            raise ValueError(f"Article {identity} is not stored")
+        return self.documents.paper(
+            row[0].encode("utf-8")
+        )
+
+    @override
+    def ready(self, identity: str) -> bool:
+        with self.database as database:
+            return database.execute("SELECT 1 FROM analyses WHERE paper_id = ?", (identity,)).fetchone() is not None
+
+    @override
+    def complete(self, identity: str, result: Mapping[str, object]) -> None:
+        content = json.dumps(
+            self.layout.analysis(result),
+            ensure_ascii=False
+        )
+        with self.database as database:
+            _ = database.execute(
+                "INSERT INTO analyses VALUES (?, ?) ON CONFLICT(paper_id) DO NOTHING",
+                (identity, content),
+            )
+
+    @override
+    def publish(self, identity: str) -> None:
+        with self.database as database:
+            row = database.execute(
+                "SELECT p.metadata, a.result FROM papers p JOIN analyses a USING (paper_id) WHERE paper_id = ?",
+                (identity,),
+            ).fetchone()
+            if row is None:
+                raise ValueError(f"Article {identity} has no successful analysis to publish")
+            added = self.clock.now()
+            content = self.layout.row(
+                self.documents.paper(
+                    row[0].encode("utf-8")
+                ),
+                json.loads(row[1]),
+                added=added, comment=""
+            )
+            _ = database.execute(
+                "INSERT INTO rows VALUES (?, ?, ?) ON CONFLICT(paper_id) DO NOTHING",
+                (
+                    identity, added,
+                    json.dumps(
+                        content, ensure_ascii=False
+                    )
+                )
+            )
+
+    @override
+    def rows(self) -> Sequence[Mapping[str, str]]:
+        with self.database as database:
+            return [json.loads(row[0]) for row in database.execute("SELECT content FROM rows ORDER BY added DESC, rowid DESC")]

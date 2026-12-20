@@ -1,0 +1,128 @@
+import argparse
+from contextlib import closing
+from dataclasses import dataclass
+from datetime import timezone
+from pathlib import Path
+import os
+import sqlite3
+from typing import override
+from urllib.request import build_opener
+from wsgiref.simple_server import make_server
+
+from suplaper.catalog.scholar import Scholar
+from suplaper.clock.system import System
+from suplaper.configuration.settings import Settings
+from suplaper.documents import Documents
+from suplaper.gui.html import Html
+from suplaper.layout import Layout
+from suplaper.layout.review import Review
+from suplaper.model.blank import Blank
+from suplaper.paper import Paper
+from suplaper.paper.snapshot import Snapshot
+from suplaper.storage.sqlite import Sqlite
+from suplaper.website.application import Application
+from suplaper.workflow.master import Master
+
+
+# The wire encoding of JSON article snapshots at the composition boundary.
+@dataclass(frozen=True)
+class Json(Documents):
+    encoding: str
+
+    @override
+    def paper(self, content: bytes) -> Paper:
+        return Snapshot(
+            str(
+                content, self.encoding
+            )
+        )
+
+
+def layout() -> Layout:
+    return Review(
+        {
+            "added": "Дата и время добавления в таблицу",
+            "title": "Название статьи",
+            "pdf": "Ссылка на скачивание PDF",
+            "venue": "Название издания или конференции",
+            "year": "Год публикации",
+            "citations": "Цитирования",
+            "relevance": "Релевантность",
+            "affiliations": "Аффилиации авторов",
+            "code": "Ссылка на код, если есть",
+            "advantages": "Достоинства метода",
+            "disadvantages": "Недостатки метода",
+            "datasets": "Датасеты, на которых проверяли качество",
+            "results": "Метрики качества и результаты",
+            "resources": "Быстродействие, VRAM, число параметров",
+            "input": "Размер входа, например изображения",
+            "summary": "Summary: методы и алгоритмы, 1–3 абзаца",
+            "motivation": "Мотивация: назначение компонентов и claims авторов",
+            "comment": "Комментарий"
+        }
+    )
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Локальный обзор статей Semantic Scholar")
+    _ = parser.add_argument(
+        "configuration", type=Path
+    )
+    path: Path = parser.parse_args().configuration
+    settings = Settings(
+        path.read_text(encoding="utf-8"),
+        path.resolve().parent
+    )
+    serve(
+        settings.database(),
+        settings.query(),
+        settings.host(),
+        settings.port()
+    )
+
+
+def serve(path: Path, query: str, host: str, port: int) -> None:
+    path.parent.mkdir(
+        parents=True, exist_ok=True
+    )
+    schema = layout()
+    documents = Json("utf-8")
+    database = sqlite3.connect(path)
+    with closing(database):
+        _ = database.execute("PRAGMA foreign_keys = ON")
+        storage = Sqlite(
+            database, documents, schema,
+            System(timezone.utc)
+        )
+        storage.prepare()
+        gui = Html(
+            storage, schema
+        )
+        workflow = Master(
+            Scholar(
+                build_opener(),
+                documents,
+                os.environ.get(
+                    "SEMANTIC_SCHOLAR_API_KEY", ""
+                ),
+                40.0
+            ),
+            storage,
+            Blank(schema),
+            gui, query=query
+        )
+        with make_server(
+            host,
+            port,
+            Application(
+                workflow, gui
+            )
+        ) as server:
+            print(
+                f"http://{host}:{server.server_port}", flush=True
+            )
+            server.serve_forever()
+
+
+if __name__ == "__main__":
+    main()

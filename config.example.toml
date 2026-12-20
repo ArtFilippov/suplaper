@@ -1,0 +1,6 @@
+# Search syntax: https://api.semanticscholar.org/api-docs/graph#tag/Paper-Data/operation/get_graph_get_paper_bulk_search
+query = '"Attention Is All You Need"'
+# Relative to this configuration file; directories and schema are created at startup.
+database = "data/overview.sqlite3"
+host = "127.0.0.1"
+port = 8000
