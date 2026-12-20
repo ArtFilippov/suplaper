@@ -199,4 +199,20 @@ PID1 завершится, Docker перезапустит контейнер, G
 `SUPLAPER_PORT` сохраняйте для всех команд этого проекта. Статический
 `compose config` не заменяет build, HTTP, recreate и crash/restart проверки.
 
-Фактические результаты и блокеры этой среды: [issue #9](verification/issue-9.md).
+Автоматический изолированный acceptance probe из корня checkout:
+
+```bash
+uv run --locked --group dev python docs/verification/issue-9-docker-probe.py \
+  /tmp/opencode/issue9-fresh
+```
+
+Он создаёт отдельные project/image/config/volume, проверяет live-путь, все 12 полей,
+удаление, recreate, PID1 exit/restart и stop/start, затем удаляет только свои Docker
+ресурсы. JSON/логи и остановленная копия данных остаются в заданном каталоге.
+Для сети с уже настроенным HTTP_PROXY/HTTPS_PROXY добавьте `--proxy`: переменные
+попадут только в тестовый override. API-сбой завершает probe ошибкой, не skip.
+`--port 18080` меняет тестовый порт; каталог для нового прогона должен быть новым.
+
+Фактические Docker-результаты и промежуточные ошибки:
+[runtime #9](verification/issue-9-docker.md); прежние Python/WSL-проверки:
+[issue #9](verification/issue-9.md).

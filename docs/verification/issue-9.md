@@ -1,12 +1,22 @@
 # Проверка #9: готовый к развёртыванию монолит
 
+## Актуальное состояние после запуска Engine
+
+**Docker runtime PASS по совокупности новых проверок; #9 OPEN для fresh acceptance.**
+Сборка текущего checkout, live Semantic Scholar/PDF/abstract/Blank/HTTP, named volume,
+recreate, runtime restart policy и graceful stop/start выполнены.
+[Новый отчёт, команды, ошибки и границы доказательств](issue-9-docker.md),
+[repro probe](issue-9-docker-probe.py), [JSON evidence](issue-9-docker-results.json).
+
+## Первоначальная проверка — исторический отчёт до доступности Engine
+
 Дата: 2026-12-20. Исходный commit: `6c17889`.
 Работа выполнена одним агентом, без субагентов и делегирования.
 Прочитаны AGENTS.md, CODING_STANDARDS.md, domain.md, GLOSSARY.md и issue-tracker.md;
 ADR отсутствуют. #9 и #1 получены через `gh` вместе с comments: оба массива пусты.
 Issues не изменялись. Результаты прежних #2–8 не подменяют проверки этой сессии.
 
-## Итог
+### Итог
 
 - **Код и локальный Python runtime: PASS.** Контейнерные артефакты, эксплуатационная
   документация, Python baseline и обработка SIGTERM реализованы. Обязательный Quard
@@ -21,7 +31,7 @@ Issues не изменялись. Результаты прежних #2–8 н�
   engine. Статический `compose config` и Python-проверки её не заменяют.
 - **Полная приёмка всех критериев #9 пока заблокирована Docker runtime.**
 
-## Изменения
+### Изменения
 
 - `Dockerfile`: multi-stage образ Python 3.13, uv 0.13.1, установка из `uv.lock`
   без dev/editable, tzdata/CA certificates, UID/GID 10001, exec entrypoint,
@@ -39,7 +49,7 @@ Issues не изменялись. Результаты прежних #2–8 н�
   анализа зафиксированы как baseline будущих REST-адаптеров.
   `src/suplaper/workflow/master.py` не изменялся относительно `6c17889`.
 
-## Покрытие критериев
+### Покрытие критериев
 
 | Критерий #9 | Доказательство | Состояние |
 | --- | --- | --- |
@@ -59,7 +69,7 @@ Issues не изменялись. Результаты прежних #2–8 н�
 повторно не запускались: новый сценарий использовал один узкий OR-запрос вместо
 полного API-набора. Их независимые блокеры не переоценивались.
 
-## Локальные команды и результаты
+### Локальные команды и результаты
 
 Все команды — из `/home/user/mediasrc/suplaper`, кроме явно абсолютного Python.
 
@@ -116,7 +126,7 @@ Quard после исправления размещения и форматир
 успехом; checker-код, pins, лимиты и подавления не менялись.
 `git diff --check` — exit 0; diff Master пуст.
 
-## Live отдельно
+### Live отдельно
 
 Первая попытка до переноса теста в существующий `TestApplication`:
 
@@ -166,7 +176,7 @@ SQLite-триггеры запрещали повторную подготовк
 Предупреждения pypdf о необязательном fontTools не помешали извлечению; источник,
 PDF-ссылка и данные вручную не менялись.
 
-## Docker / Compose runtime отдельно
+### Docker / Compose runtime отдельно
 
 Среда: WSL2 Ubuntu, kernel `6.18.58.1-microsoft-standard-WSL2`, обычный UID 1000.
 Найдены Windows Docker CLI 28.5.1 и Compose v2.40.2-desktop.1; Linux `docker`
@@ -210,7 +220,7 @@ docker.exe compose -f "$(wslpath -w /home/user/mediasrc/suplaper/compose.yaml)" 
 После этого — build/up и изолированная HTTP-приёмка с recreate и проверкой restart count
 по `docs/deployment.md`. Python live и упаковка уже проверены, но не закрывают этот блокер.
 
-## Наблюдения
+### Наблюдения
 
 Ранее отмеченный smell: Master перечитывает все статьи для восстановления публикаций.
 Кандидат для отдельной будущей задачи — выборка неопубликованных готовых результатов;

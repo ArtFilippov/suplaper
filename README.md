@@ -252,7 +252,8 @@ uv run --locked --group dev python -m unittest tests.suplaper.workflow.test_init
 пересечение живых выдач не является условием приёмки #3. Свежая независимая
 [приёмка #3 — ACCEPT](docs/verification/issue-3-final-acceptance.md);
 [#3 CLOSED](https://github.com/ArtFilippov/suplaper/issues/3#issuecomment-7887653750).
-Итог этапа #2–9: **7 closed / 1 open** — #9, Docker runtime BLOCKED.
+Итог этапа #2–9: **7 closed / 1 open** — #9:
+[Docker runtime PASS](docs/verification/issue-9-docker.md), ожидается fresh acceptance.
 
 Редактирование и удаление на двух настоящих статьях одним поисковым запросом;
 последующие открытия, обработка и два перезапуска используют ту же SQLite без нового поиска:
