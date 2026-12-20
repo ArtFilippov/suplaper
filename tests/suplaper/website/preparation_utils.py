@@ -118,6 +118,18 @@ def document(texts: Sequence[str]) -> bytes:
         return stream.getvalue()
 
 
+def unsupported() -> bytes:
+    with PdfWriter() as writer, BytesIO() as stream:
+        content = DecodedStreamObject()
+        content.set_data(b"BT ET")
+        content[NameObject("/Filter")] = NameObject("/UnsupportedDecode")
+        writer.add_blank_page(
+            width=600, height=800
+        )[NameObject("/Contents")] = content
+        writer.write(stream)
+        return stream.getvalue()
+
+
 @contextmanager
 def processing(directory: Path, model: Model, *, queries: Sequence[str] = ("unused",), n: int = 200, instant: str = "") -> Generator[str]:
     schema = layout()

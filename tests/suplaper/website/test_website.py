@@ -13,7 +13,7 @@ from suplaper.main.__main__ import layout
 from suplaper.website.document import Document
 
 from .http_utils import cycle, require, site
-from .preparation_utils import document, echo, interruption, processing, rejection, response, seed, server
+from .preparation_utils import document, echo, interruption, processing, rejection, response, seed, server, unsupported
 from .daily_utils import backlog, calendar, expectation, finals, identities, persisted
 
 
@@ -378,6 +378,26 @@ class TestWebsite(TestCase):
                 content = cycle(address)
         self.assertIn(
             "Available abstract after extraction failure", content, "Malformed PDF did not fall back to the available abstract"
+        )
+
+    def test_unsupported_pdf_encoding_uses_abstract(self) -> None:
+        with TemporaryDirectory() as directory:
+            path = Path(directory)
+            with server(
+                Document(
+                    unsupported()
+                )
+            ) as source, processing(
+                path,
+                echo(path)
+            ) as address:
+                seed(
+                    path, pdf=source + "/pdf", abstract="Available abstract after unsupported PDF encoding"
+                )
+                content = cycle(address)
+        self.assertIn(
+            "Available abstract after unsupported PDF encoding", content,
+            "Unsupported PDF encoding did not fall back to the available abstract"
         )
 
     def test_interrupted_download_uses_abstract(self) -> None:

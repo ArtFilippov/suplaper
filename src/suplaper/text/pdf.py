@@ -53,7 +53,7 @@ class Pdf(Text):
         try:
             with path.open("rb") as stream:
                 text = "\n".join(page.extract_text() for page in PdfReader(stream).pages)
-        except PyPdfError as exception:
+        except (PyPdfError, NotImplementedError) as exception:
             raise ValueError(f"PDF extraction failed: {exception}") from exception
         if not text.strip():
             raise ValueError("PDF contains no extractable text")
