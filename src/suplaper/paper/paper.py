@@ -1,10 +1,13 @@
 from collections.abc import Mapping
+from datetime import date
 from typing import Protocol
 
 
 # A source article, independent of its eventual overview row.
 class Paper(Protocol):
     def identity(self) -> str: ...
+
+    def date(self) -> date: ...
 
     def metadata(self) -> str: ...
 

@@ -1,3 +1,4 @@
+from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 import tomllib
@@ -13,14 +14,19 @@ class Settings(Configuration):
     directory: Path
 
     @override
-    def query(self) -> str:
-        value: object = (
-            tomllib.loads(self.content)
-            .get("query")
+    def queries(self) -> Sequence[str]:
+        document = tomllib.loads(self.content)
+        entries: list[object] = document.get(
+            "queries", []
         )
-        if not isinstance(value, str) or not value.strip():
-            raise ValueError("Configuration query must be a nonempty string")
-        return value
+        if not isinstance(document.get("queries"), list) or not entries:
+            raise ValueError("Configuration queries must be a nonempty list")
+        queries: list[str] = []
+        for query in entries:
+            if not isinstance(query, str) or not query.strip():
+                raise ValueError("Configuration queries must contain nonempty strings")
+            queries.append(query)
+        return queries
 
     @override
     def database(self) -> Path:

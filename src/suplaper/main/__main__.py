@@ -1,4 +1,5 @@
 import argparse
+from collections.abc import Sequence
 from contextlib import closing
 from dataclasses import dataclass
 from datetime import timezone
@@ -9,6 +10,7 @@ from typing import override
 from urllib.request import build_opener
 from wsgiref.simple_server import make_server
 
+from suplaper.catalog.endpoint import Endpoint
 from suplaper.catalog.scholar import Scholar
 from suplaper.clock.system import System
 from suplaper.configuration.settings import Settings
@@ -21,6 +23,7 @@ from suplaper.paper import Paper
 from suplaper.paper.snapshot import Snapshot
 from suplaper.storage.sqlite import Sqlite
 from suplaper.website.application import Application
+from suplaper.workflow.initial import Initial
 from suplaper.workflow.master import Master
 
 
@@ -75,13 +78,13 @@ def main() -> None:
     )
     serve(
         settings.database(),
-        settings.query(),
+        settings.queries(),
         settings.host(),
         settings.port()
     )
 
 
-def serve(path: Path, query: str, host: str, port: int) -> None:
+def serve(path: Path, queries: Sequence[str], host: str, port: int) -> None:
     path.parent.mkdir(
         parents=True, exist_ok=True
     )
@@ -99,17 +102,32 @@ def serve(path: Path, query: str, host: str, port: int) -> None:
             storage, schema
         )
         workflow = Master(
-            Scholar(
-                build_opener(),
-                documents,
-                os.environ.get(
-                    "SEMANTIC_SCHOLAR_API_KEY", ""
+            Initial(
+                Scholar(
+                    Endpoint(
+                        build_opener(),
+                        os.environ.get(
+                            "SEMANTIC_SCHOLAR_API_KEY", ""
+                        ),
+                        timeout=float(
+                            os.environ.get(
+                                "SEMANTIC_SCHOLAR_TIMEOUT", "40"
+                            )
+                        ),
+                        pause=float(
+                            os.environ.get(
+                                "SEMANTIC_SCHOLAR_PAUSE", "1"
+                            )
+                        )
+                    ),
+                    documents
                 ),
-                40.0
+                storage, queries,
+                System(timezone.utc)
             ),
             storage,
             Blank(schema),
-            gui, query=query
+            gui
         )
         with make_server(
             host,

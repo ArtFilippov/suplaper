@@ -35,7 +35,7 @@ class Html(Gui):
         return (
             '<!doctype html><html lang="ru"><head><meta charset="utf-8">'
             '<title>Обзор статей</title></head><body><h1>Обзор статей</h1>'
-            '<form method="post" action="/cycle"><button type="submit">Найти и обработать статью</button></form>'
+            '<form method="post" action="/cycle"><button type="submit">Собрать и обработать подборку</button></form>'
             f'<table><thead><tr>{headings}</tr></thead><tbody>{"".join(rows)}</tbody></table>'
             '</body></html>'
         )

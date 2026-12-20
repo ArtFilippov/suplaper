@@ -1,5 +1,6 @@
 from collections.abc import Mapping
 from dataclasses import dataclass
+from datetime import date
 import json
 from typing import override
 
@@ -24,6 +25,23 @@ class Snapshot(Paper):
     @override
     def metadata(self) -> str:
         return self.content
+
+    @override
+    def date(self) -> date:
+        document: dict[str, object] = json.loads(self.content)
+        value = document.get("publicationDate")
+        if value is not None:
+            if not isinstance(
+                value, str
+            ):
+                raise ValueError("Semantic Scholar publication date is not text")
+            return date.fromisoformat(value)
+        year = document.get("year")
+        if not isinstance(year, int) or isinstance(year, bool):
+            raise ValueError("Semantic Scholar article has no publication year")
+        return date(
+            year, 1, 1
+        )
 
     @override
     def text(self) -> str:

@@ -37,6 +37,10 @@ class Sqlite(Storage):
                     added TEXT NOT NULL,
                     content TEXT NOT NULL
                 );
+                CREATE TABLE IF NOT EXISTS collection (
+                    singleton INTEGER PRIMARY KEY CHECK (singleton = 1),
+                    completed TEXT NOT NULL
+                );
             """)
 
     @override
@@ -64,6 +68,37 @@ class Sqlite(Storage):
         return self.documents.paper(
             row[0].encode("utf-8")
         )
+
+    @override
+    def collected(self) -> bool:
+        with self.database as database:
+            return database.execute("SELECT 1 FROM collection WHERE singleton = 1").fetchone() is not None
+
+    @override
+    def collect(self, papers: Sequence[Paper]) -> None:
+        entries = [
+            (
+                paper.identity(),
+                paper.metadata(),
+                paper.text()
+            ) for paper in papers
+        ]
+        with self.database as database:
+            _ = database.executemany(
+                "INSERT INTO papers VALUES (?, ?, ?) ON CONFLICT(paper_id) DO NOTHING",
+                entries
+            )
+            _ = database.execute(
+                "INSERT INTO collection VALUES (1, ?)",
+                (
+                    self.clock.now(),
+                )
+            )
+
+    @override
+    def papers(self) -> Sequence[Paper]:
+        with self.database as database:
+            return [self.documents.paper(row[0].encode("utf-8")) for row in database.execute("SELECT metadata FROM papers ORDER BY rowid")]
 
     @override
     def ready(self, identity: str) -> bool:

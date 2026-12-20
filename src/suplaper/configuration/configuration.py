@@ -1,10 +1,11 @@
+from collections.abc import Sequence
 from pathlib import Path
 from typing import Protocol
 
 
 # The minimal local deployment and scholarly query settings.
 class Configuration(Protocol):
-    def query(self) -> str: ...
+    def queries(self) -> Sequence[str]: ...
 
     def database(self) -> Path: ...
 

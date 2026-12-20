@@ -1,6 +1,7 @@
-from collections.abc import Generator
+from collections.abc import Generator, Sequence
 from contextlib import contextmanager
 import os
+import json
 from pathlib import Path
 import selectors
 import subprocess
@@ -12,10 +13,10 @@ from urllib.error import HTTPError
 
 
 @contextmanager
-def site(directory: Path, query: str = '"Attention Is All You Need for KV Cache in Diffusion LLMs"') -> Generator[str]:
+def site(directory: Path, queries: Sequence[str] = ('"Attention Is All You Need for KV Cache in Diffusion LLMs"',), *, timeout: float = 40.0) -> Generator[str]:
     configuration = directory / "config.toml"
     _ = configuration.write_text(
-        f'query = \'{query}\'\ndatabase = "overview.sqlite3"\nhost = "127.0.0.1"\nport = 0\n',
+        f'queries = {json.dumps(list(queries))}\ndatabase = "overview.sqlite3"\nhost = "127.0.0.1"\nport = 0\n',
         encoding="utf-8",
     )
     with subprocess.Popen(
@@ -24,7 +25,10 @@ def site(directory: Path, query: str = '"Attention Is All You Need for KV Cache 
             str(configuration)
         ],
         stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
-        env=os.environ.copy()
+        env={
+            **os.environ,
+            "SEMANTIC_SCHOLAR_TIMEOUT": str(timeout)
+        }
     ) as process:
         try:
             if process.stdout is None:
@@ -68,7 +72,7 @@ def cycle(address: str) -> str:
     sleep(5)
     try:
         response = urlopen(
-            address + "/cycle", data=b"", timeout=60
+            address + "/cycle", data=b"", timeout=900
         )
     except HTTPError as exception:
         with exception:
@@ -78,3 +82,20 @@ def cycle(address: str) -> str:
             response.read()
             .decode("utf-8")
         )
+
+
+def failure(address: str) -> str:
+    try:
+        response = urlopen(
+            address + "/cycle", data=b"", timeout=900
+        )
+    except HTTPError as exception:
+        with exception:
+            if exception.code != 502:
+                raise
+            return (
+                exception.read()
+                .decode("utf-8")
+            )
+    with response:
+        raise RuntimeError("The failed collection unexpectedly succeeded")
