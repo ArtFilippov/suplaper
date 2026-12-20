@@ -1,5 +1,6 @@
 from collections.abc import Mapping
 from dataclasses import dataclass
+from http.client import HTTPException
 import json
 from time import sleep
 from typing import override
@@ -29,11 +30,13 @@ class Endpoint(Search):
             }
         )
         try:
-            response = self.connection.open(
-                request, timeout=self.timeout
-            )
-        except HTTPError as exception:
-            with exception:
-                raise ValueError(f"Semantic Scholar HTTP {exception.code}: {exception.read().decode('utf-8', errors='replace')}") from exception
-        with response:
-            return json.load(response)
+            try:
+                with self.connection.open(
+                    request, timeout=self.timeout
+                ) as response:
+                    return json.load(response)
+            except HTTPError as exception:
+                with exception:
+                    raise ValueError(f"Semantic Scholar HTTP {exception.code}: {exception.read().decode('utf-8', errors='replace')}") from exception
+        except HTTPException as exception:
+            raise ValueError(f"Semantic Scholar HTTP transport failed: {exception}") from exception
