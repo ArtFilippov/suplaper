@@ -1,5 +1,14 @@
 # Итоговое ревью сессии
 
+Актуализация после `d217c10`, 2026-12-20: **#10 CLOSED после независимого ACCEPT**.
+Проверен `4e695fe` относительно `60ddf48`; все 8 критериев приняты, блокеров 0.
+Свежие изолированные Docker/live-прогоны отдельного Storage и монолита, независимые
+REST rollback/SIGKILL/quota controls, аудит остановленных DB/PDF и Quard 0:
+[отчёт](issue-10-independent.md), [комментарий и закрытие](https://github.com/ArtFilippov/suplaper/issues/10#issuecomment-7889288773).
+Среди #2–10: **9 closed / 0 open**. #1 остаётся OPEN до #11/#12.
+Неблокирующие H2/H3 и smell дублирования wiring отмечены в отчёте; продуктовый код
+приёмщиком не менялся. Предыдущие статусы ниже сохранены как история.
+
 Актуализация после `fd973dd`, 2026-12-20: **#9 CLOSED после ACCEPT**.
 Независимый reviewer выполнил полный свежий Docker/live-прогон без resume,
 проверил исходные live DB/PDF, forward TLS-прокси, recreate, PID1 policy и stop/start.

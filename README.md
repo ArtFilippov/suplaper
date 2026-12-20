@@ -269,7 +269,8 @@ uv run --locked --group dev python docs/verification/issue-10-docker-probe.py \
 
 Последняя команда создаёт новый изолированный Compose project; при настроенном
 host proxy добавьте `--proxy`. Источник остаётся настоящим, HTTP 429 — ошибка проверки.
-[Авторская проверка #10](docs/verification/issue-10.md); независимая приёмка ещё требуется.
+[Независимая приёмка #10 — ACCEPT, issue CLOSED](docs/verification/issue-10-independent.md);
+[исходная авторская проверка](docs/verification/issue-10.md).
 
 Правило дублей первоначального сбора проверяется детерминированно:
 

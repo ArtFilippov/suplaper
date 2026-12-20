@@ -1,5 +1,10 @@
 # #10: свежая независимая приёмка отдельного Storage
 
+После коммита отчёта `d217c10` [#10 закрыт после независимого ACCEPT](https://github.com/ArtFilippov/suplaper/issues/10#issuecomment-7889288773)
+командой `gh issue close 10`: CLOSED, `2026-12-20T15:23:19Z`.
+Среди #2–10: **9 closed / 0 open**. #1 OPEN до #11/#12.
+Ниже — исходный отчёт до закрытия; итоговые ссылки и локальный статус обновлены отдельно.
+
 2026-12-20. Baseline `60ddf4880e1c5571acb3c5a12f78e37b20cc1f45`;
 проверен `4e695fe944e04e0355e46171fba0c11bbe5e8ec1`.
 Исходное дерево чистое. Один свежий независимый приёмщик, без субагентов.
@@ -136,6 +141,8 @@ persistence. Skips не считаются live PASS; новые настоящ�
 Pyright: **exit 0, 0 errors/warnings**. Сравнение Web Master/GUI/контрактов и
 монолитного deployment: **exit 0, diff пуст**. Diff-check: exit 0.
 Quard перед коммитом отчёта: **exit 0, 0 diagnostics**.
+Первый gate: 6.713 s, raw `.quard/reports/20261220T152239Z-daf08bd8/raw/`.
+После актуализации acceptance/status обязательный Quard выполнен ещё раз перед коммитом.
 
 Также пуст diff для прежних `catalog`, `text`, `model`, `Sqlite`, `Harvest`,
 `Daily`, `Portion`, `Edition`, `Agenda`. REST делегирует им; остальные компоненты

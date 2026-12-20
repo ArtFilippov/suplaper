@@ -169,4 +169,5 @@ git diff --exit-code 60ddf48 -- src/suplaper/workflow
 Перезапуск Storage не требует перезапуска клиента: новые запросы устанавливают новые
 соединения. SQLite принадлежит только сервису Storage, PDF и lease — application.
 Запуск: [deployment](deployment.md#отдельный-storage-10).
-Проверки: [авторский отчёт #10](verification/issue-10.md).
+Проверки: [независимый ACCEPT #10, issue CLOSED](verification/issue-10-independent.md),
+[исходный авторский отчёт](verification/issue-10.md).
