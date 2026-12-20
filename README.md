@@ -311,7 +311,7 @@ uv run --locked --group dev python docs/verification/issue-11-docker-probe.py \
 
 При необходимости добавьте `--proxy`. Источник не подменяется; 429 завершает проверку
 ошибкой. [Исторический авторский отчёт #11](docs/verification/issue-11.md).
-[Итоговая независимая приёмка #11 — ACCEPT, готово к закрытию](docs/verification/issue-11-accepted.md).
+[Итоговая независимая приёмка #11 — ACCEPT, issue CLOSED](docs/verification/issue-11-accepted.md).
 Настоящий search→GUI, полный PDF и failure/lifecycle controls подтверждены составным
 независимым evidence. Заказчик разрешил пропустить дополнительный live metadata GET;
 endpoint сохранён, исторические 429 остаются неуспехами.

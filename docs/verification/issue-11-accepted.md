@@ -3,7 +3,12 @@
 2026-12-20. Проверен чистый HEAD `202e29a85820e9af3911b1a871c54a595a0229d8`;
 монолитная baseline `60ddf48`, реализация #11 `7b97e6e` + `2dd0887`,
 актуальные исправления `7a6ab63`. Один свежий приёмщик, без субагентов.
-**Все критерии #11 приняты с согласованным waiver; готово к закрытию.**
+**Все критерии #11 приняты с согласованным waiver; issue CLOSED.**
+Acceptance commit `dfe047c94782368067812608436885624bb2f3d9`;
+[комментарий приёмки](https://github.com/ArtFilippov/suplaper/issues/11#issuecomment-7893206782).
+`gh issue close 11 --repo ArtFilippov/suplaper` завершился exit 0;
+последующий `gh issue view 11 --repo ArtFilippov/suplaper --json number,state,closedAt,url`
+подтвердил **CLOSED**, `closedAt=2026-12-20T19:37:24Z`.
 
 ## Условия и проверенное основание
 

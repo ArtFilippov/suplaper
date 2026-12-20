@@ -1,10 +1,12 @@
 # Итоговое ревью сессии
 
-Текущий статус, 2026-12-20: **#11 ACCEPT по уточнённым условиям, готово к закрытию**.
+Текущий статус, 2026-12-20: **#11 ACCEPT по уточнённым условиям, issue CLOSED**.
 Свежий независимый приёмщик проверил HEAD `202e29a`, source и прежние raw SQLite/PDF/logs;
 новые 20 non-live client/queue/HTTP tests прошли без skips. Заказчик разрешил пропустить
 дополнительный live metadata GET; endpoint сохранён, прежние 429 остаются неуспехами.
 Новых запросов Semantic Scholar нет. [Итоговый отчёт и команды](issue-11-accepted.md).
+Acceptance commit `dfe047c`; [комментарий и закрытие](https://github.com/ArtFilippov/suplaper/issues/11#issuecomment-7893206782)
+подтверждены через `gh`: CLOSED, `2026-12-20T19:37:24Z`.
 **#12 OPEN / BLOCKED:** AC5/AC7 — полный fresh пятисервисный live/global200,
 unlimited weekly/catchup, обе live daily очереди и remote external suite.
 Metadata gate #11 из текущих препятствий #12 снят. #1 OPEN, #10 CLOSED.

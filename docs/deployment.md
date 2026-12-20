@@ -439,7 +439,7 @@ uv run --locked --group dev python docs/verification/issue-11-docker-saved.py \
 метаданные/граница. Тексты, анализы и строки создаются заново. Probe скачивает настоящий
 PDF по сохранённой ссылке, проверяет отказы/восстановление и lifecycle четырёх контейнеров.
 Результат `PASS_SAVED_DATA_ONLY` не подтверждает новый поиск/получение метаданных из
-Semantic Scholar. [Итоговая независимая приёмка #11 — ACCEPT, готово к закрытию](verification/issue-11-accepted.md):
+Semantic Scholar. [Итоговая независимая приёмка #11 — ACCEPT, issue CLOSED](verification/issue-11-accepted.md):
 основной live search→GUI и subsequent controls подтверждены составным evidence;
 заказчик разрешил пропустить отдельный дополнительный live metadata GET.
 Endpoint сохранён; исторические 429/exit 1 остаются неуспехами. Повтор единого probe
