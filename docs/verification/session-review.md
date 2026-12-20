@@ -1,5 +1,15 @@
 # Итоговое ревью сессии
 
+Текущий статус, 2026-12-20: **#11 ACCEPT по уточнённым условиям, готово к закрытию**.
+Свежий независимый приёмщик проверил HEAD `202e29a`, source и прежние raw SQLite/PDF/logs;
+новые 20 non-live client/queue/HTTP tests прошли без skips. Заказчик разрешил пропустить
+дополнительный live metadata GET; endpoint сохранён, прежние 429 остаются неуспехами.
+Новых запросов Semantic Scholar нет. [Итоговый отчёт и команды](issue-11-accepted.md).
+**#12 OPEN / BLOCKED:** AC5/AC7 — полный fresh пятисервисный live/global200,
+unlimited weekly/catchup, обе live daily очереди и remote external suite.
+Metadata gate #11 из текущих препятствий #12 снят. #1 OPEN, #10 CLOSED.
+Ниже — исторические статусы на момент соответствующих проверок.
+
 Актуализация 2026-12-20: **финальные исправления `7a6ab63` независимо приняты,
 N1–N4 RESOLVED; #11/#12 BLOCKED / OPEN**. Проверен diff `8a4ffff..7a6ab63`:
 явные standalone/slot очереди, reusable Metadata/Exchange fakes, разделённые

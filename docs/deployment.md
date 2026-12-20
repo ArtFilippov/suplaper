@@ -439,7 +439,11 @@ uv run --locked --group dev python docs/verification/issue-11-docker-saved.py \
 метаданные/граница. Тексты, анализы и строки создаются заново. Probe скачивает настоящий
 PDF по сохранённой ссылке, проверяет отказы/восстановление и lifecycle четырёх контейнеров.
 Результат `PASS_SAVED_DATA_ONLY` не подтверждает новый поиск/получение метаданных из
-Semantic Scholar и не заменяет обязательный live-probe.
+Semantic Scholar. [Итоговая независимая приёмка #11 — ACCEPT, готово к закрытию](verification/issue-11-accepted.md):
+основной live search→GUI и subsequent controls подтверждены составным evidence;
+заказчик разрешил пропустить отдельный дополнительный live metadata GET.
+Endpoint сохранён; исторические 429/exit 1 остаются неуспехами. Повтор единого probe
+для закрытия #11 не требуется.
 
 ## Пять сервисов (#12)
 
@@ -565,3 +569,8 @@ uv run --locked --group dev python docs/verification/issue-12-docker-probe.py \
 `PASS_SAVED_DATA_ONLY` не подтверждает свежий search/metadata GET. Ошибка реального API,
 включая 429, завершает live-проверку ошибкой. Полный remote-набор сценариев и фактические
 результаты: [отчёт #12](verification/issue-12.md). Независимая приёмка проводится отдельно.
+
+Текущий статус: **#12 OPEN / BLOCKED**, AC5/AC7 ещё требуют полного fresh пятисервисного
+live-набора, independent global freshest200 до записи, unlimited weekly/catchup,
+обеих live daily очередей и remote external suite. Уточнение metadata gate #11
+этот набор не отменяет; [актуальная приёмка #11 и остаток #12](verification/issue-11-accepted.md).

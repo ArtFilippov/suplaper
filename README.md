@@ -310,11 +310,11 @@ uv run --locked --group dev python docs/verification/issue-11-docker-probe.py \
 ```
 
 При необходимости добавьте `--proxy`. Источник не подменяется; 429 завершает проверку
-ошибкой. [Авторский отчёт #11 и внешние блокеры](docs/verification/issue-11.md).
-[Свежая независимая приёмка #11](docs/verification/issue-11-independent.md): код принят
-для продолжения #12, общий verdict **BLOCKED**, issue **OPEN**. Новый search→GUI и
-failure/lifecycle controls подтверждены; успешный свежий metadata GET остаётся
-неподтверждённым из-за настоящего Semantic Scholar 429.
+ошибкой. [Исторический авторский отчёт #11](docs/verification/issue-11.md).
+[Итоговая независимая приёмка #11 — ACCEPT, готово к закрытию](docs/verification/issue-11-accepted.md).
+Настоящий search→GUI, полный PDF и failure/lifecycle controls подтверждены составным
+независимым evidence. Заказчик разрешил пропустить дополнительный live metadata GET;
+endpoint сохранён, исторические 429 остаются неуспехами.
 
 Пятисервисный Docker-probe с настоящим источником, отключениями GUI/Collector/ML/Storage,
 браузерными действиями при остановленном Web Master и lifecycle всех пяти контейнеров:
@@ -337,11 +337,13 @@ SUPLAPER_REMOTE=1 SUPLAPER_LIVE=1 SEMANTIC_SCHOLAR_PAUSE=180 \
 [Свежая независимая приёмка #12 — BLOCKED, issue OPEN](docs/verification/issue-12-independent.md):
 пять контейнеров, прямой GUI, lifecycle и монолит проверены; новый собственный Docker
 search получил настоящий Semantic Scholar 429. Полный live-набор, global200 и
-weekly/catchup/daily остаются непринятыми. #11 также OPEN из-за metadata-критерия.
+weekly/catchup/daily остаются непринятыми (AC5/AC7). Metadata gate #11 снят согласованным
+уточнением; это не отменяет полный live-набор #12.
 
 [Финальная независимая проверка исправлений `7a6ab63`](docs/verification/issue-12-final-independent.md):
 N1–N4 приняты, 13 узких тестов прошли; одна новая metadata GET-попытка после 180 s
-снова получила настоящий Scholar 429. #11/#12 остаются **BLOCKED / OPEN**.
+снова получила настоящий Scholar 429. Это исторический результат; текущий ACCEPT #11
+с waiver — выше, **#12 остаётся BLOCKED / OPEN**.
 
 Правило дублей первоначального сбора проверяется детерминированно:
 
