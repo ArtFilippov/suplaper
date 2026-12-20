@@ -85,4 +85,4 @@ Queries возвращают значения/пустые коллекции и
 Внешняя проверка baseline — HTTP-сценарии в `tests/suplaper/website` и
 `tests/suplaper/workflow`: настоящий TCP, SQLite, файлы и отдельные каталоги.
 Live-набор обращается к настоящему Semantic Scholar только при `SUPLAPER_LIVE=1`.
-Результаты текущей приёмки: [issue #9](verification/issue-9.md).
+Результаты текущей приёмки: [issue #9 — независимый ACCEPT](verification/issue-9-docker-independent.md).

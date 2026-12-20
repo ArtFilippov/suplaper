@@ -1,5 +1,8 @@
 # #9: Docker runtime выполнен
 
+Актуальное решение: [свежий независимый ACCEPT, #9 ready to close](issue-9-docker-independent.md).
+Ниже сохранён авторский отчёт и результаты до этой приёмки.
+
 Дата: 2026-12-20. Checkout: `56cfb6daf1800853a01eeadb65cb63f5294278b7`.
 Один агент, без делегирования. Повторно прочитаны правила, glossary, deployment,
 contracts и README; `gh issue view 9/1 ... --json number,title,body,labels,comments`

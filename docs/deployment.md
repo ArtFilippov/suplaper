@@ -99,11 +99,14 @@ SIGTERM и Ctrl+C закрывают HTTP и дожидаются текущей
 Compose volume `<project>_data` содержит:
 
 - `overview.sqlite3`, при работающей SQLite также `overview.sqlite3-wal` и `-shm`;
-- `overview.pdfs/paper-<paperId>.pdf` — скачанные PDF.
+- `overview.pdfs/paper-<paperId>.pdf` — скачанные PDF;
+- `overview.daily.lock` — файл межпроцессного lease суточного слота; сохраняйте
+  вместе со всем `/data`, не заменяя его во время работы.
 
 В SQLite сохраняются исходные статьи, аннотации, выбранные тексты, окончательные
 результаты анализа, строки с правками, удаления, ошибки, граница поиска и суточный
-слот. Скачанные PDF не заменяют сохранённые тексты/результаты. Пересоздание контейнера
+слот с зафиксированной выборкой и состояниями попыток. Скачанные PDF не заменяют
+сохранённые тексты/результаты. Пересоздание контейнера
 не затрагивает volume. Сохраняйте Compose project name и каталог запуска; для другого
 каталога явно используйте прежнее `docker compose -p <project> ...`.
 
@@ -213,6 +216,7 @@ uv run --locked --group dev python docs/verification/issue-9-docker-probe.py \
 попадут только в тестовый override. API-сбой завершает probe ошибкой, не skip.
 `--port 18080` меняет тестовый порт; каталог для нового прогона должен быть новым.
 
-Фактические Docker-результаты и промежуточные ошибки:
+Текущая [независимая приёмка #9 — ACCEPT, ready to close](verification/issue-9-docker-independent.md).
+Авторские Docker-результаты и промежуточные ошибки:
 [runtime #9](verification/issue-9-docker.md); прежние Python/WSL-проверки:
 [issue #9](verification/issue-9.md).

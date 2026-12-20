@@ -2,7 +2,9 @@
 
 ## Актуальное состояние после запуска Engine
 
-**Docker runtime PASS по совокупности новых проверок; #9 OPEN для fresh acceptance.**
+**Независимый ACCEPT, все AC1–9; #9 OPEN, ready to close.**
+[Свежая приёмка Docker/live, provenance, команды и evidence](issue-9-docker-independent.md).
+Предыдущая авторская проверка:
 Сборка текущего checkout, live Semantic Scholar/PDF/abstract/Blank/HTTP, named volume,
 recreate, runtime restart policy и graceful stop/start выполнены.
 [Новый отчёт, команды, ошибки и границы доказательств](issue-9-docker.md),

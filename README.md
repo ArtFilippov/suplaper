@@ -253,7 +253,7 @@ uv run --locked --group dev python -m unittest tests.suplaper.workflow.test_init
 [приёмка #3 — ACCEPT](docs/verification/issue-3-final-acceptance.md);
 [#3 CLOSED](https://github.com/ArtFilippov/suplaper/issues/3#issuecomment-7887653750).
 Итог этапа #2–9: **7 closed / 1 open** — #9:
-[Docker runtime PASS](docs/verification/issue-9-docker.md), ожидается fresh acceptance.
+[свежая независимая приёмка ACCEPT, ready to close](docs/verification/issue-9-docker-independent.md).
 
 Редактирование и удаление на двух настоящих статьях одним поисковым запросом;
 последующие открытия, обработка и два перезапуска используют ту же SQLite без нового поиска:
@@ -363,7 +363,7 @@ SUPLAPER_LIVE=1 SEMANTIC_SCHOLAR_PAUSE=60 \
 PDF-сокет; после убийства процесса проверяет продолжение незавершённого суточного слота,
 сохранность текста, результатов, ошибок, правок и удаления. Он не обращается к Semantic Scholar.
 
-Фактические результаты проверок: [issue #9](docs/verification/issue-9.md),
+Фактические результаты проверок: [issue #9 — независимый Docker ACCEPT](docs/verification/issue-9-docker-independent.md),
 [issue #8](docs/verification/issue-8.md), [issue #7](docs/verification/issue-7.md),
 [issue #6](docs/verification/issue-6.md), [issue #5](docs/verification/issue-5.md), [issue #4](docs/verification/issue-4.md), [issue #3 — финальная приёмка](docs/verification/issue-3-final-acceptance.md),
 ранее — [issue #2](docs/verification/issue-2.md).

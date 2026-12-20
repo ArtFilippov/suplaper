@@ -1,12 +1,20 @@
 # Итоговое ревью сессии
 
+Актуализация после `85055e0`, 2026-12-20: **#9 ACCEPT, ready to close**.
+Независимый reviewer выполнил полный свежий Docker/live-прогон без resume,
+проверил исходные live DB/PDF, forward TLS-прокси, recreate, PID1 policy и stop/start.
+Все AC1–9 покрыты; [отчёт и evidence](issue-9-docker-independent.md).
+GitHub #9 остаётся OPEN для закрытия основным агентом: **7 closed / 1 open**,
+но acceptance blockers теперь **0**. Исторические blocked/failed попытки ниже
+сохранены как история и не являются текущим вердиктом.
+
 Актуализация, 2026-12-20: **#3 CLOSED после ACCEPT** на `d65865a` по согласованному
 критерию без обязательного случайного live-overlap. Свежий независимый reviewer
 подтвердил 4/4 targeted tests, 5/5 мутаций собственным AST-harness и SQL-masking control;
 прежние настоящие global-6/sparse2 проверены read-only. [Финальная приёмка](issue-3-final-acceptance.md),
 [согласованный критерий](issue-3-acceptance-criteria.md). Во время review GitHub issues не изменялись;
 после него основной агент [закрыл #3](https://github.com/ArtFilippov/suplaper/issues/3#issuecomment-7887653750).
-Оставшаяся приёмка этапа — Docker runtime #9.
+На момент предыдущей актуализации оставалась Docker runtime-приёмка #9; теперь ACCEPT выше.
 Ниже сохранены исходные команды и результаты reviewer; текущий статус обновлён.
 
 2026-12-20. Baseline `498d00726b7e3ada4bf1ae5d712c30e9b6ff1cb9`,
@@ -47,7 +55,8 @@ S1/S2 — judgement calls, не hard violations. Широкая перестро
 
 ## Spec
 
-**Оба исходных code findings исправлены; полная приёмка #2–9 не завершена.**
+**Исторический вывод исходного review: оба code findings исправлены;
+полная приёмка #2–9 тогда не была завершена. Текущий ACCEPT #9 — выше.**
 
 | Initial finding | Resolution / evidence |
 | --- | --- |
@@ -68,12 +77,12 @@ mutation controls приведены в финальном отчёте #3.
 | --- | --- |
 | #2, #4, #5, #6, #7, #8 | **6 CLOSED**, независимая приёмка завершена. Evidence: [#2](issue-2.md), [#4](issue-4-acceptance.md), [#5](issue-5-independent.md), [#6](issue-6.md), [#7](issue-7-independent.md) + transport reacceptance, [#8](issue-8-independent.md) + [initial reacceptance](issue-8-reacceptance.md) + daily-quota reacceptance. |
 | #3 | **CLOSED в GitHub; независимая приёмка ACCEPT**. [Финальный отчёт](issue-3-final-acceptance.md): 4/4 targeted tests, независимо воспроизведённые 5/5 мутаций, защита от SQL-masking; настоящие global freshest200 из 842, Jan 1, отбор до записи, sparse2 и restart заново аудированы. Детерминированные union/dedup и global200-before-limit дополняют настоящий HTTP. Случайный live-overlap не требуется. Исторические 3 × 429 / POST 502 и [журнал](issue-3-overlap-current.jsonl) остаются неуспешными попытками. |
-| #9 | **OPEN**: code/config/contracts и полный WSL HTTP live ACCEPT (`bced5f6`), **Docker runtime BLOCKED**. `compose config` exit 0 — только статическая проверка; build/up exit 1 из-за отсутствующего `dockerDesktopLinuxEngine`. Не приняты image/container HTTP, volume/recreate и restart policy. [Отчёт](issue-9.md). |
+| #9 | **OPEN, ACCEPT / ready to close**: после запуска Engine независимо приняты production build, полный новый Docker live, nonroot volume, recreate, PID1 restart policy и graceful stop/start; Quard exit 0. [Текущий отчёт](issue-9-docker-independent.md). Исторический missing-Engine BLOCKED сохранён в [исходном отчёте](issue-9.md). |
 
 Итого **7 closed / 1 open среди #2–9**. #1 остаётся открытой родительской
 спецификацией; #10–12 не входят в этот счётчик или текущую приёмку монолита.
-По evidence приняты и закрыты 7 из 8 issues этапа;
-остаётся Docker runtime acceptance в существующей #9, когда зависимость доступна.
+По evidence приняты все 8 issues этапа; закрыты 7 из 8.
+#9 готова к закрытию основным агентом после свежего независимого ACCEPT.
 
 Последняя Docker-попытка из входного handoff: `docker.exe desktop start` →
 already running; `docker.exe desktop restart` → timeout 120 s;
@@ -125,6 +134,6 @@ Git read/diff/tracker-команды выше завершились exit 0; `gi
 
 **Счётчики:** Standards initial 3 → 1 resolved / 2 residual nonblocking,
 плюс 2 эвристических smells; Spec initial 2 → 2 resolved / 0 открытых code findings,
-с учётом свежей приёмки #3 открытым остаётся Docker runtime evidence #9.
-Внешний acceptance blocker остался один (#9).
+на момент исходного review открытым оставалось Docker runtime evidence #9.
+Тот исторический внешний blocker снят свежей независимой приёмкой выше.
 Наиболее существенное в Standards — остаточный тестовый долг H2/H3.

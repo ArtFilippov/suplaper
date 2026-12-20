@@ -1,0 +1,737 @@
+{
+  "source_audit": {
+    "report_sha256": "17dc7f48e3b4a0c7182cdb5174b248730d0fdc8f7bbf1b09f000bdce95f10608",
+    "database_sha256": "07c7a02f00257747caf100c8cd45b91f595cf9fcb3741c81e78d16cc2cf2a51c",
+    "tables": {
+      "analyses": "ed2e75fbde7044aa62fb1a813275aa1450ba7095507049572455073cf2954391",
+      "collection": "e4ceb2aa8fbfe611571542f020e1878d186f1465843442a5ad6b4c3c238946eb",
+      "daily_attempts": "bc6c7098f8fca59b23a3c68036fbccd91583fa0ba925245795f5c78c4828c9ed",
+      "daily_slots": "d2ae29442ebcc988cdd5f4ad620167953dd5080bed7666fc83a56c3752e3cd61",
+      "deletions": "e60e8915f7851f43b620644ab0a80ea6058809fb1e9e96ba1d9b9c1e0a18fa90",
+      "failures": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "papers": "3a00e17c2156fcac3a0d02b0b0c4fd13868879d2360b09cc4b9376921faedaef",
+      "rows": "ffb7b6a3e91bb4fda493b8e243ce0c469a7c8ea83b5165e485df274054ecd7cc",
+      "schedule": "fce042176454030f8472da640f87c6067eba52e3bd6e59bef7b348c6c37487de",
+      "texts": "98b4372076cbf284febe99879f9c2ef5b20e5d7b22dd823fb5d3bdcffa6bcf83"
+    },
+    "sources": {
+      "00490bf4b6773493772569ce0c8a549534fa6fb5": {
+        "title": "Leveraging large language models for rare disease named entity recognition",
+        "url": "https://www.semanticscholar.org/paper/00490bf4b6773493772569ce0c8a549534fa6fb5",
+        "external_ids": {
+          "DBLP": "journals/corr/abs-2508-09323",
+          "ArXiv": "2508.09323",
+          "PubMedCentral": "12900354",
+          "DOI": "10.1371/journal.pdig.0001242",
+          "CorpusId": 280641687,
+          "PubMed": "41678536"
+        },
+        "pdf": "https://journals.plos.org/digitalhealth/article/file?id=10.1371/journal.pdig.0001242&type=printable",
+        "metadata_sha256": "3d8d4840fecd736a85b7ca37eabc213253de5b0903b5d07ae15bb7e150073bfe",
+        "abstract_sha256": "5ea1ea4082580852dc769311c449128e7c0424eacf53df0040943a3d8d911040",
+        "abstract_characters": 1621,
+        "text_sha256": "ade9d441d43fca6b4604e0b92edc9d48e91d9eaf71ea85ff2578d4b747cf4605",
+        "text_characters": 94695
+      },
+      "fa67ce14393ce96ece7d7732e90f579e23382b21": {
+        "title": "Attention Is All You Need for KV Cache in Diffusion LLMs",
+        "url": "https://www.semanticscholar.org/paper/fa67ce14393ce96ece7d7732e90f579e23382b21",
+        "external_ids": {
+          "ArXiv": "2510.14973",
+          "DBLP": "journals/corr/abs-2510-14973",
+          "DOI": "10.48550/arXiv.2510.14973",
+          "CorpusId": 282139245
+        },
+        "pdf": "",
+        "metadata_sha256": "d9e19a3d478a9437a16352d82645c10b82dd93f32f289973a2a74096d2147e3a",
+        "abstract_sha256": "4832526172b8a4c6d59aa4bb2c0078ccbd4c16e339eef30ad882f7883bc9fc45",
+        "abstract_characters": 1847,
+        "text_sha256": "4832526172b8a4c6d59aa4bb2c0078ccbd4c16e339eef30ad882f7883bc9fc45",
+        "text_characters": 1847
+      }
+    },
+    "pdfs": {
+      "00490bf4b6773493772569ce0c8a549534fa6fb5": {
+        "sha256": "47b47158046e393e82b70ec8d9c608105e90e202e471a5da0891bd167e1bce9b",
+        "bytes": 2169905,
+        "characters": 94695,
+        "full_text_matches": true
+      }
+    },
+    "visible": [
+      "00490bf4b6773493772569ce0c8a549534fa6fb5"
+    ],
+    "deleted": [
+      "fa67ce14393ce96ece7d7732e90f579e23382b21"
+    ],
+    "triggers": [
+      "final_analysis",
+      "final_insert",
+      "final_result",
+      "final_text"
+    ],
+    "twelve_edits_match": true,
+    "integrity": "ok",
+    "foreign_keys": []
+  },
+  "fresh_audit": {
+    "report_sha256": "8d15ee325a4795c4bcbcfe1388df5293122ea2f0bfb0351aa6627e80850b4219",
+    "database_sha256": "98fb4f2546ddbfaff83a14edb810a5d4de73b279baaaf34f19e48bcf2b5306c8",
+    "tables": {
+      "analyses": "ed2e75fbde7044aa62fb1a813275aa1450ba7095507049572455073cf2954391",
+      "collection": "08b92e9edb95c5543bbce87d56443ed8a4afe8d8b2e876a48b4efee09b442e9b",
+      "daily_attempts": "bc6c7098f8fca59b23a3c68036fbccd91583fa0ba925245795f5c78c4828c9ed",
+      "daily_slots": "d2ae29442ebcc988cdd5f4ad620167953dd5080bed7666fc83a56c3752e3cd61",
+      "deletions": "e60e8915f7851f43b620644ab0a80ea6058809fb1e9e96ba1d9b9c1e0a18fa90",
+      "failures": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "papers": "3a00e17c2156fcac3a0d02b0b0c4fd13868879d2360b09cc4b9376921faedaef",
+      "rows": "55b7bd378e4e58f327fd53de0bfc95ae3e4a4118664a0c73c6b16563d0809471",
+      "schedule": "fce042176454030f8472da640f87c6067eba52e3bd6e59bef7b348c6c37487de",
+      "texts": "98b4372076cbf284febe99879f9c2ef5b20e5d7b22dd823fb5d3bdcffa6bcf83"
+    },
+    "sources": {
+      "00490bf4b6773493772569ce0c8a549534fa6fb5": {
+        "title": "Leveraging large language models for rare disease named entity recognition",
+        "url": "https://www.semanticscholar.org/paper/00490bf4b6773493772569ce0c8a549534fa6fb5",
+        "external_ids": {
+          "DBLP": "journals/corr/abs-2508-09323",
+          "ArXiv": "2508.09323",
+          "PubMedCentral": "12900354",
+          "DOI": "10.1371/journal.pdig.0001242",
+          "CorpusId": 280641687,
+          "PubMed": "41678536"
+        },
+        "pdf": "https://journals.plos.org/digitalhealth/article/file?id=10.1371/journal.pdig.0001242&type=printable",
+        "metadata_sha256": "3d8d4840fecd736a85b7ca37eabc213253de5b0903b5d07ae15bb7e150073bfe",
+        "abstract_sha256": "5ea1ea4082580852dc769311c449128e7c0424eacf53df0040943a3d8d911040",
+        "abstract_characters": 1621,
+        "text_sha256": "ade9d441d43fca6b4604e0b92edc9d48e91d9eaf71ea85ff2578d4b747cf4605",
+        "text_characters": 94695
+      },
+      "fa67ce14393ce96ece7d7732e90f579e23382b21": {
+        "title": "Attention Is All You Need for KV Cache in Diffusion LLMs",
+        "url": "https://www.semanticscholar.org/paper/fa67ce14393ce96ece7d7732e90f579e23382b21",
+        "external_ids": {
+          "ArXiv": "2510.14973",
+          "DBLP": "journals/corr/abs-2510-14973",
+          "DOI": "10.48550/arXiv.2510.14973",
+          "CorpusId": 282139245
+        },
+        "pdf": "",
+        "metadata_sha256": "d9e19a3d478a9437a16352d82645c10b82dd93f32f289973a2a74096d2147e3a",
+        "abstract_sha256": "4832526172b8a4c6d59aa4bb2c0078ccbd4c16e339eef30ad882f7883bc9fc45",
+        "abstract_characters": 1847,
+        "text_sha256": "4832526172b8a4c6d59aa4bb2c0078ccbd4c16e339eef30ad882f7883bc9fc45",
+        "text_characters": 1847
+      }
+    },
+    "pdfs": {
+      "00490bf4b6773493772569ce0c8a549534fa6fb5": {
+        "sha256": "47b47158046e393e82b70ec8d9c608105e90e202e471a5da0891bd167e1bce9b",
+        "bytes": 2169905,
+        "characters": 94695,
+        "full_text_matches": true
+      }
+    },
+    "visible": [
+      "00490bf4b6773493772569ce0c8a549534fa6fb5"
+    ],
+    "deleted": [
+      "fa67ce14393ce96ece7d7732e90f579e23382b21"
+    ],
+    "triggers": [
+      "final_analysis",
+      "final_insert",
+      "final_result",
+      "final_text"
+    ],
+    "twelve_edits_match": true,
+    "integrity": "ok",
+    "foreign_keys": []
+  },
+  "fresh_commands_sha256": "23346a78ddf357480abaddd615298b0a63bfe959dd7e3c213c4d1ee8ef33cc60",
+  "fresh_runtime": {
+    "commit": "85055e0297bd77e0c9459a3f324db7617ade2d9f",
+    "project": "suplaper-issue9-independent-7c91",
+    "started": "2026-12-20T14:10:26.480493+00:00",
+    "address": "http://127.0.0.1:18759",
+    "runtime": {
+      "id": "d124f830a320c562c953e816028e9656d694b3bc97dd71ad3458225ad0650175",
+      "image": "sha256:fb8f927a8771f2db40a9564f76a42042053d4c2943ba7fd97a70a6fc645c9589",
+      "running": true,
+      "health": "healthy",
+      "restarts": 0,
+      "exit": 0,
+      "oom": false,
+      "restart_policy": {
+        "MaximumRetryCount": 0,
+        "Name": "unless-stopped"
+      },
+      "stop_timeout": 300,
+      "mounts": [
+        {
+          "Type": "bind",
+          "Source": "/tmp/opencode/issue9-independent-20261220-7c91/config.toml",
+          "Destination": "/config/config.toml",
+          "RW": false
+        },
+        {
+          "Type": "volume",
+          "Source": "/var/lib/docker/volumes/suplaper-issue9-independent-7c91_data/_data",
+          "Destination": "/data",
+          "RW": true
+        }
+      ],
+      "ports": {
+        "8000/tcp": [
+          {
+            "HostIp": "127.0.0.1",
+            "HostPort": "18759"
+          }
+        ]
+      },
+      "path": "python",
+      "args": [
+        "-m",
+        "suplaper.main",
+        "/config/config.toml"
+      ]
+    },
+    "initial": {
+      "analyses": [
+        [
+          "fa67ce14393ce96ece7d7732e90f579e23382b21",
+          "{\"relevance\": \"\", \"affiliations\": \"\", \"code\": \"\", \"advantages\": \"\", \"disadvantages\": \"\", \"datasets\": \"\", \"results\": \"\", \"resources\": \"\", \"input\": \"\", \"summary\": \"\", \"motivation\": \"\"}"
+        ],
+        [
+          "00490bf4b6773493772569ce0c8a549534fa6fb5",
+          "{\"relevance\": \"\", \"affiliations\": \"\", \"code\": \"\", \"advantages\": \"\", \"disadvantages\": \"\", \"datasets\": \"\", \"results\": \"\", \"resources\": \"\", \"input\": \"\", \"summary\": \"\", \"motivation\": \"\"}"
+        ]
+      ],
+      "attempts": [
+        [
+          "2026-12-20T04:00:00+00:00",
+          "fa67ce14393ce96ece7d7732e90f579e23382b21",
+          0,
+          0,
+          "finished"
+        ],
+        [
+          "2026-12-20T04:00:00+00:00",
+          "00490bf4b6773493772569ce0c8a549534fa6fb5",
+          1,
+          0,
+          "finished"
+        ]
+      ],
+      "boundary": [
+        [
+          1,
+          "2026-12-20T14:10:36.017357+00:00"
+        ]
+      ],
+      "counts": {
+        "analyses": 2,
+        "collection": 1,
+        "daily_attempts": 2,
+        "daily_slots": 1,
+        "deletions": 0,
+        "failures": 0,
+        "papers": 2,
+        "rows": 2,
+        "schedule": 1,
+        "texts": 2
+      },
+      "deletions": [],
+      "distributions": [
+        [
+          "pypdf",
+          "6.21.4"
+        ],
+        [
+          "suplaper",
+          "0.1.0"
+        ]
+      ],
+      "files": {
+        "overview.daily.lock": {
+          "bytes": 0,
+          "gid": 10001,
+          "inode": 9450,
+          "uid": 10001
+        },
+        "overview.pdfs": {
+          "bytes": 4096,
+          "gid": 10001,
+          "inode": 9451,
+          "uid": 10001
+        },
+        "overview.sqlite3": {
+          "bytes": 4096,
+          "gid": 10001,
+          "inode": 9434,
+          "uid": 10001
+        },
+        "overview.sqlite3-shm": {
+          "bytes": 32768,
+          "gid": 10001,
+          "inode": 9449,
+          "uid": 10001
+        },
+        "overview.sqlite3-wal": {
+          "bytes": 337872,
+          "gid": 10001,
+          "inode": 9440,
+          "uid": 10001
+        }
+      },
+      "foreign_keys": [],
+      "gid": 10001,
+      "identities": [
+        "fa67ce14393ce96ece7d7732e90f579e23382b21",
+        "00490bf4b6773493772569ce0c8a549534fa6fb5"
+      ],
+      "integrity": "ok",
+      "journal": "wal",
+      "newest": "2025-10-16",
+      "oldest": "2025-08-12",
+      "package": "/app/.venv/lib/python3.13/site-packages/suplaper/__init__.py",
+      "pdfs": {
+        "00490bf4b6773493772569ce0c8a549534fa6fb5": {
+          "bytes": 2169905,
+          "characters": 94695,
+          "full_text_matches": true,
+          "sha256": "47b47158046e393e82b70ec8d9c608105e90e202e471a5da0891bd167e1bce9b"
+        }
+      },
+      "schedule": [
+        [
+          "daily",
+          "2026-12-20T04:00:00+00:00"
+        ]
+      ],
+      "slots": [
+        [
+          "2026-12-20T04:00:00+00:00"
+        ]
+      ],
+      "source_checkout_absent": true,
+      "sources": {
+        "00490bf4b6773493772569ce0c8a549534fa6fb5": {
+          "abstract_characters": 1621,
+          "abstract_fallback": false,
+          "pdf": {
+            "disclaimer": "Notice: Paper or abstract available at https://arxiv.org/abs/2508.09323, which is subject to the license by the author or copyright owner provided with this content. Please go to the source to verify the license and copyright information for your use.",
+            "license": "CCBY",
+            "status": "GOLD",
+            "url": "https://journals.plos.org/digitalhealth/article/file?id=10.1371/journal.pdig.0001242&type=printable"
+          },
+          "text_characters": 94695,
+          "title": "Leveraging large language models for rare disease named entity recognition"
+        },
+        "fa67ce14393ce96ece7d7732e90f579e23382b21": {
+          "abstract_characters": 1847,
+          "abstract_fallback": true,
+          "pdf": {
+            "disclaimer": "Notice: Paper or abstract available at https://arxiv.org/abs/2510.14973, which is subject to the license by the author or copyright owner provided with this content. Please go to the source to verify the license and copyright information for your use.",
+            "license": null,
+            "status": null,
+            "url": ""
+          },
+          "text_characters": 1847,
+          "title": "Attention Is All You Need for KV Cache in Diffusion LLMs"
+        }
+      },
+      "tables": {
+        "analyses": "ed2e75fbde7044aa62fb1a813275aa1450ba7095507049572455073cf2954391",
+        "collection": "08b92e9edb95c5543bbce87d56443ed8a4afe8d8b2e876a48b4efee09b442e9b",
+        "daily_attempts": "bc6c7098f8fca59b23a3c68036fbccd91583fa0ba925245795f5c78c4828c9ed",
+        "daily_slots": "d2ae29442ebcc988cdd5f4ad620167953dd5080bed7666fc83a56c3752e3cd61",
+        "deletions": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "failures": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "papers": "3a00e17c2156fcac3a0d02b0b0c4fd13868879d2360b09cc4b9376921faedaef",
+        "rows": "9d9a5561503823a536de64215666355c7b06ff5e0e1fa6302603fb5bf5c7c6b6",
+        "schedule": "fce042176454030f8472da640f87c6067eba52e3bd6e59bef7b348c6c37487de",
+        "texts": "98b4372076cbf284febe99879f9c2ef5b20e5d7b22dd823fb5d3bdcffa6bcf83"
+      },
+      "uid": 10001
+    },
+    "recreated": {
+      "id": "f810b8ab465252981b856b1c19b0b5a5588cdb251a276e94bbb1af73a26ff5d4",
+      "image": "sha256:fb8f927a8771f2db40a9564f76a42042053d4c2943ba7fd97a70a6fc645c9589",
+      "running": true,
+      "health": "healthy",
+      "restarts": 0,
+      "exit": 0,
+      "oom": false,
+      "restart_policy": {
+        "MaximumRetryCount": 0,
+        "Name": "unless-stopped"
+      },
+      "stop_timeout": 300,
+      "mounts": [
+        {
+          "Type": "bind",
+          "Source": "/tmp/opencode/issue9-independent-20261220-7c91/config.toml",
+          "Destination": "/config/config.toml",
+          "RW": false
+        },
+        {
+          "Type": "volume",
+          "Source": "/var/lib/docker/volumes/suplaper-issue9-independent-7c91_data/_data",
+          "Destination": "/data",
+          "RW": true
+        }
+      ],
+      "ports": {
+        "8000/tcp": [
+          {
+            "HostIp": "127.0.0.1",
+            "HostPort": "18759"
+          }
+        ]
+      },
+      "path": "python",
+      "args": [
+        "-m",
+        "suplaper.main",
+        "/config/config.toml"
+      ]
+    },
+    "repeat_cycle": {
+      "http": 303,
+      "unchanged": true,
+      "visible": [
+        "00490bf4b6773493772569ce0c8a549534fa6fb5"
+      ],
+      "fields": 12
+    },
+    "pid1_exit_command": {
+      "exit": 0,
+      "signal": "SIGTERM",
+      "daemon_stop": false
+    },
+    "pid1_restarted": {
+      "id": "f810b8ab465252981b856b1c19b0b5a5588cdb251a276e94bbb1af73a26ff5d4",
+      "image": "sha256:fb8f927a8771f2db40a9564f76a42042053d4c2943ba7fd97a70a6fc645c9589",
+      "running": true,
+      "health": "healthy",
+      "restarts": 1,
+      "exit": 0,
+      "oom": false,
+      "restart_policy": {
+        "MaximumRetryCount": 0,
+        "Name": "unless-stopped"
+      },
+      "stop_timeout": 300,
+      "mounts": [
+        {
+          "Type": "bind",
+          "Source": "/tmp/opencode/issue9-independent-20261220-7c91/config.toml",
+          "Destination": "/config/config.toml",
+          "RW": false
+        },
+        {
+          "Type": "volume",
+          "Source": "/var/lib/docker/volumes/suplaper-issue9-independent-7c91_data/_data",
+          "Destination": "/data",
+          "RW": true
+        }
+      ],
+      "ports": {
+        "8000/tcp": [
+          {
+            "HostIp": "127.0.0.1",
+            "HostPort": "18759"
+          }
+        ]
+      },
+      "path": "python",
+      "args": [
+        "-m",
+        "suplaper.main",
+        "/config/config.toml"
+      ]
+    },
+    "graceful_stop": {
+      "seconds": 1.598,
+      "id": "f810b8ab465252981b856b1c19b0b5a5588cdb251a276e94bbb1af73a26ff5d4",
+      "image": "sha256:fb8f927a8771f2db40a9564f76a42042053d4c2943ba7fd97a70a6fc645c9589",
+      "running": false,
+      "health": "unhealthy",
+      "restarts": 1,
+      "exit": 0,
+      "oom": false,
+      "restart_policy": {
+        "MaximumRetryCount": 0,
+        "Name": "unless-stopped"
+      },
+      "stop_timeout": 300,
+      "mounts": [
+        {
+          "Type": "bind",
+          "Source": "/tmp/opencode/issue9-independent-20261220-7c91/config.toml",
+          "Destination": "/config/config.toml",
+          "RW": false
+        },
+        {
+          "Type": "volume",
+          "Source": "/var/lib/docker/volumes/suplaper-issue9-independent-7c91_data/_data",
+          "Destination": "/data",
+          "RW": true
+        }
+      ],
+      "ports": {},
+      "path": "python",
+      "args": [
+        "-m",
+        "suplaper.main",
+        "/config/config.toml"
+      ]
+    },
+    "started_after_stop": {
+      "id": "f810b8ab465252981b856b1c19b0b5a5588cdb251a276e94bbb1af73a26ff5d4",
+      "image": "sha256:fb8f927a8771f2db40a9564f76a42042053d4c2943ba7fd97a70a6fc645c9589",
+      "running": true,
+      "health": "healthy",
+      "restarts": 0,
+      "exit": 0,
+      "oom": false,
+      "restart_policy": {
+        "MaximumRetryCount": 0,
+        "Name": "unless-stopped"
+      },
+      "stop_timeout": 300,
+      "mounts": [
+        {
+          "Type": "bind",
+          "Source": "/tmp/opencode/issue9-independent-20261220-7c91/config.toml",
+          "Destination": "/config/config.toml",
+          "RW": false
+        },
+        {
+          "Type": "volume",
+          "Source": "/var/lib/docker/volumes/suplaper-issue9-independent-7c91_data/_data",
+          "Destination": "/data",
+          "RW": true
+        }
+      ],
+      "ports": {
+        "8000/tcp": [
+          {
+            "HostIp": "127.0.0.1",
+            "HostPort": "18759"
+          }
+        ]
+      },
+      "path": "python",
+      "args": [
+        "-m",
+        "suplaper.main",
+        "/config/config.toml"
+      ]
+    },
+    "topology": {
+      "containers": [
+        {
+          "Command": "\"python -m suplaper.…\"",
+          "CreatedAt": "2026-12-20 17:12:45 +0300 MSK",
+          "ExitCode": 0,
+          "Health": "healthy",
+          "ID": "f810b8ab4652",
+          "Image": "suplaper-issue9-independent-7c91:acceptance",
+          "Labels": "com.docker.compose.config-hash=6463ad736d530bb846663ae0991258141cf99ffce8dba73543751bd5bdd563d9,com.docker.compose.image=sha256:fb8f927a8771f2db40a9564f76a42042053d4c2943ba7fd97a70a6fc645c9589,com.docker.compose.oneoff=False,desktop.docker.io/ports.scheme=v2,desktop.docker.io/wsl-distro=Ubuntu,com.docker.compose.project=suplaper-issue9-independent-7c91,com.docker.compose.project.config_files=/home/user/mediasrc/suplaper/compose.yaml,/tmp/opencode/issue9-independent-20261220-7c91/override.yaml,com.docker.compose.service=monolith,desktop.docker.io/mounts/0/Source=/tmp/opencode/issue9-independent-20261220-7c91/config.toml,com.docker.compose.depends_on=,com.docker.compose.version=2.40.2,desktop.docker.io/mounts/0/SourceKind=wsl2DistroFile,desktop.docker.io/ports/8000/tcp=127.0.0.1:18759,com.docker.compose.container-number=1,com.docker.compose.project.working_dir=/home/user/mediasrc/suplaper,com.docker.compose.replace=monolith-1,desktop.docker.io/mounts/0/Target=/config/config.toml",
+          "LocalVolumes": "1",
+          "Mounts": "suplaper-issue…,/run/desktop/m…",
+          "Name": "suplaper-issue9-independent-7c91-monolith-1",
+          "Names": "suplaper-issue9-independent-7c91-monolith-1",
+          "Networks": "suplaper-issue9-independent-7c91_default",
+          "Ports": "127.0.0.1:18759->8000/tcp",
+          "Project": "suplaper-issue9-independent-7c91",
+          "Publishers": [
+            {
+              "URL": "127.0.0.1",
+              "TargetPort": 8000,
+              "PublishedPort": 18759,
+              "Protocol": "tcp"
+            }
+          ],
+          "RunningFor": "39 seconds ago",
+          "Service": "monolith",
+          "Size": "0B",
+          "State": "running",
+          "Status": "Up 9 seconds (healthy)"
+        }
+      ],
+      "images": [
+        {
+          "ID": "sha256:fb8f927a8771f2db40a9564f76a42042053d4c2943ba7fd97a70a6fc645c9589",
+          "ContainerName": "suplaper-issue9-independent-7c91-monolith-1",
+          "Repository": "suplaper-issue9-independent-7c91",
+          "Tag": "acceptance",
+          "Platform": "linux/amd64",
+          "Size": 45485857,
+          "LastTagTime": "2026-12-20T14:10:33.021987526Z"
+        }
+      ]
+    },
+    "events": [
+      {
+        "action": "start",
+        "container": "d124f830a320c562c953e816028e9656d694b3bc97dd71ad3458225ad0650175",
+        "exit": "",
+        "signal": ""
+      },
+      {
+        "action": "kill",
+        "container": "d124f830a320c562c953e816028e9656d694b3bc97dd71ad3458225ad0650175",
+        "exit": "",
+        "signal": "15"
+      },
+      {
+        "action": "stop",
+        "container": "d124f830a320c562c953e816028e9656d694b3bc97dd71ad3458225ad0650175",
+        "exit": "",
+        "signal": ""
+      },
+      {
+        "action": "die",
+        "container": "d124f830a320c562c953e816028e9656d694b3bc97dd71ad3458225ad0650175",
+        "exit": "0",
+        "signal": ""
+      },
+      {
+        "action": "start",
+        "container": "f810b8ab465252981b856b1c19b0b5a5588cdb251a276e94bbb1af73a26ff5d4",
+        "exit": "",
+        "signal": ""
+      },
+      {
+        "action": "die",
+        "container": "f810b8ab465252981b856b1c19b0b5a5588cdb251a276e94bbb1af73a26ff5d4",
+        "exit": "0",
+        "signal": ""
+      },
+      {
+        "action": "start",
+        "container": "f810b8ab465252981b856b1c19b0b5a5588cdb251a276e94bbb1af73a26ff5d4",
+        "exit": "",
+        "signal": ""
+      },
+      {
+        "action": "kill",
+        "container": "f810b8ab465252981b856b1c19b0b5a5588cdb251a276e94bbb1af73a26ff5d4",
+        "exit": "",
+        "signal": "15"
+      },
+      {
+        "action": "stop",
+        "container": "f810b8ab465252981b856b1c19b0b5a5588cdb251a276e94bbb1af73a26ff5d4",
+        "exit": "",
+        "signal": ""
+      },
+      {
+        "action": "die",
+        "container": "f810b8ab465252981b856b1c19b0b5a5588cdb251a276e94bbb1af73a26ff5d4",
+        "exit": "0",
+        "signal": ""
+      },
+      {
+        "action": "start",
+        "container": "f810b8ab465252981b856b1c19b0b5a5588cdb251a276e94bbb1af73a26ff5d4",
+        "exit": "",
+        "signal": ""
+      },
+      {
+        "action": "kill",
+        "container": "f810b8ab465252981b856b1c19b0b5a5588cdb251a276e94bbb1af73a26ff5d4",
+        "exit": "",
+        "signal": "15"
+      },
+      {
+        "action": "stop",
+        "container": "f810b8ab465252981b856b1c19b0b5a5588cdb251a276e94bbb1af73a26ff5d4",
+        "exit": "",
+        "signal": ""
+      },
+      {
+        "action": "die",
+        "container": "f810b8ab465252981b856b1c19b0b5a5588cdb251a276e94bbb1af73a26ff5d4",
+        "exit": "0",
+        "signal": ""
+      }
+    ],
+    "cleanup": {
+      "containers": "",
+      "volumes": "",
+      "networks": "",
+      "image_removed": true
+    }
+  },
+  "tls_connect": {
+    "proxy_scheme": "http",
+    "proxy_port": 3128,
+    "authenticated": true,
+    "target": "api.semanticscholar.org:443",
+    "hostname_checked": true,
+    "certificate_required": true,
+    "tls": "TLSv1.3",
+    "subject": [
+      [
+        [
+          "commonName",
+          "*.semanticscholar.org"
+        ]
+      ]
+    ],
+    "issuer": [
+      [
+        [
+          "countryName",
+          "US"
+        ]
+      ],
+      [
+        [
+          "organizationName",
+          "Amazon"
+        ]
+      ],
+      [
+        [
+          "commonName",
+          "Amazon RSA 2048 S19"
+        ]
+      ]
+    ],
+    "san": [
+      [
+        "DNS",
+        "*.semanticscholar.org"
+      ],
+      [
+        "DNS",
+        "*.semanticscholar.com"
+      ],
+      [
+        "DNS",
+        "s2.allenai.org"
+      ],
+      [
+        "DNS",
+        "*.s2.allenai.org"
+      ],
+      [
+        "DNS",
+        "semanticscholar.org"
+      ],
+      [
+        "DNS",
+        "semanticscholar.com"
+      ]
+    ],
+    "expires": "Jun 23 20:52:40 2027 GMT",
+    "api_requests": 0
+  },
+  "result": "PASS"
+}
