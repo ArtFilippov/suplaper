@@ -1,0 +1,36 @@
+{"event": "start", "mode": "global", "queries": ["\"Leveraging large language models for rare disease named entity recognition\" | \"Attention Is All You Need for KV Cache in Diffusion LLMs\"", "\"diffusion language models\""], "utc": "2026-12-20T10:24:36.863903+00:00", "api_key_present": false, "directory": "/tmp/opencode/issue3-fresh-global-6", "pause": "120"}
+{"event": "http", "method": "GET", "status": 200, "location": null, "error": ""}
+{"event": "PASS", "criterion": "Fresh HTTP application or isolated SQLite was not clean"}
+{"event": "source_request", "number": 1, "parameters": {"query": "\"Leveraging large language models for rare disease named entity recognition\" | \"Attention Is All You Need for KV Cache in Diffusion LLMs\"", "sort": "paperId:asc", "publicationDateOrYear": "2023-12-20:2026-12-20", "fields": "paperId,title,abstract,venue,year,citationCount,openAccessPdf,publicationDate,authors,url,externalIds"}, "utc": "2026-12-20T10:24:36.880313+00:00"}
+{"event": "source_response", "number": 1, "seconds": 120.758, "articles": 2, "total": 2, "continuation": false, "sha256": "25468f17f88cbf130f8858a3ecc01215686b2cab58af24eef8cf9413ba08acc0"}
+{"event": "source_request", "number": 2, "parameters": {"query": "\"diffusion language models\"", "sort": "paperId:asc", "publicationDateOrYear": "2023-12-20:2026-12-20", "fields": "paperId,title,abstract,venue,year,citationCount,openAccessPdf,publicationDate,authors,url,externalIds"}, "utc": "2026-12-20T10:26:37.640069+00:00"}
+{"event": "oracle_ready_before_return", "eligible": 842, "selected": 200, "cutoff": "2026-10-01"}
+{"event": "source_response", "number": 2, "seconds": 122.275, "articles": 840, "total": 840, "continuation": false, "sha256": "0ccdff928be3d6bf4f4898ba477951bfa1e325448bf579384242c1377db5a897"}
+{"event": "http", "method": "POST", "status": 303, "location": "/", "error": ""}
+{"event": "PASS", "criterion": "Configured phrases did not all use the independent three-year window"}
+{"event": "PASS", "criterion": "A configured phrase did not complete its exact continuation chain"}
+{"event": "PASS", "criterion": "A configured phrase did not complete its exact continuation chain"}
+{"event": "PASS", "criterion": "Real data did not exercise >200 candidates"}
+{"event": "PASS", "criterion": "Saved IDs/order differ from independent global date sort[:200]"}
+{"event": "PASS", "criterion": "Saved metadata or durable completion differs from the observed real selection"}
+{"event": "PASS", "criterion": "Real year-only candidates did not exercise Jan 1 fallback"}
+{"event": "PASS", "criterion": "Real selection did not preserve metadata without a PDF URL"}
+{"event": "dataset", "queries": ["\"Leveraging large language models for rare disease named entity recognition\" | \"Attention Is All You Need for KV Cache in Diffusion LLMs\"", "\"diffusion language models\""], "window": ["2023-12-20", "2026-12-20"], "pages": [[1, "\"Leveraging large language models for rare disease named entity recognition\" | \"Attention Is All You Need for KV Cache in Diffusion LLMs\"", "", "", "2023-12-20:2026-12-20", 2], [2, "\"diffusion language models\"", "", "", "2023-12-20:2026-12-20", 840]], "per_query": [["\"Leveraging large language models for rare disease named entity recognition\" | \"Attention Is All You Need for KV Cache in Diffusion LLMs\"", 2, 1], ["\"diffusion language models\"", 840, 1]], "raw": 842, "unique": 842, "duplicate_occurrences": 0, "eligible": 842, "year_only": 6, "selected_year_only": 0, "selected": 200, "newest": "2026-12-17", "cutoff": "2026-10-01", "oldest": "2024-01-01", "counts": {"papers": 200, "collection": 1, "analyses": 2, "rows": 2, "texts": 2, "failures": 0}, "continuation_pages": 0}
+{"event": "http", "method": "GET", "status": 200, "location": null, "error": ""}
+{"event": "PASS", "criterion": "HTTP overview did not publish unique live articles"}
+{"event": "PASS", "criterion": "ML stub did not preserve the empty eleven-field schema"}
+{"event": "PASS", "criterion": "Overview year differs from original metadata"}
+{"event": "http", "method": "POST", "status": 303, "location": "/", "error": ""}
+{"event": "PASS", "criterion": "Repeated cycle or restart altered initial selection/completion"}
+{"event": "PASS", "criterion": "Successful analyses changed after repeat/restart"}
+{"event": "PASS", "criterion": "Successful rows changed after repeat/restart"}
+{"event": "PASS", "criterion": "Successful texts changed after repeat/restart"}
+{"event": "PASS", "criterion": "Repeated HTTP cycle recollected from Semantic Scholar"}
+{"event": "http", "method": "POST", "status": 303, "location": "/", "error": ""}
+{"event": "http", "method": "GET", "status": 200, "location": null, "error": ""}
+{"event": "PASS", "criterion": "Production CLI restart failed with changed query and unusable source timeout"}
+{"event": "PASS", "criterion": "Repeated cycle or restart altered initial selection/completion"}
+{"event": "PASS", "criterion": "Successful analyses changed after repeat/restart"}
+{"event": "PASS", "criterion": "Successful rows changed after repeat/restart"}
+{"event": "PASS", "criterion": "Successful texts changed after repeat/restart"}
+{"event": "REJECT", "error": "Real data did not exercise overlapping distinct phrases; global live acceptance remains incomplete"}
