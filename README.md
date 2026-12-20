@@ -1,11 +1,12 @@
 # Suplaper: сбор и обработка статей по расписанию
 
-Монолит или приложение с отдельным Storage: настоящий Semantic Scholar → SQLite → ML-заглушка → серверный HTML.
+Монолит, отдельный Storage или четыре контейнера: настоящий Semantic Scholar → SQLite → ML-заглушка → серверный HTML.
 Нужны Python 3.13+, [uv](https://docs.astral.sh/uv/) и доступ к Semantic Scholar.
 
 **Docker/VDS:** [один образ и Compose, конфигурация, данные, reboot и SSH-туннель](docs/deployment.md).
 **Архитектура:** [зафиксированные Python-контракты монолита](docs/contracts.md).
 **Отдельный Storage (#10):** [два контейнера, запуск и приёмка](docs/deployment.md#отдельный-storage-10).
+**Collector и ML service (#11):** [четыре контейнера и настройки HTTP](docs/deployment.md#collector-и-ml-service-11).
 
 ## Запуск
 
@@ -36,6 +37,18 @@ uv run --locked python -m suplaper.main config.toml --storage-url http://127.0.0
 
 В этом режиме все операции хранения идут по HTTP; SQLite создаёт только Storage.
 `--manual` совместим с `--storage-url`. Монолит запускается прежней командой.
+
+Для четырёх контейнеров используйте тот же контейнерный TOML и `.env.example`:
+
+```bash
+docker compose -f compose.services.yaml up --build -d
+docker compose -f compose.services.yaml ps
+```
+
+`storage` владеет SQLite, `collector` — поиском Semantic Scholar, метаданными и PDF,
+`ml` — пустым структурированным анализом; `application` содержит Web Master и GUI.
+Браузерный адрес — `http://127.0.0.1:8000/`. Адреса для запуска отдельных Python-процессов,
+тайм-ауты и постоянные данные описаны в руководстве выше.
 
 ## Автоматическая работа
 
@@ -271,6 +284,18 @@ uv run --locked --group dev python docs/verification/issue-10-docker-probe.py \
 host proxy добавьте `--proxy`. Источник остаётся настоящим, HTTP 429 — ошибка проверки.
 [Независимая приёмка #10 — ACCEPT, issue CLOSED](docs/verification/issue-10-independent.md);
 [исходная авторская проверка](docs/verification/issue-10.md).
+
+Четырёхконтейнерный live-путь с остановками Collector/ML, восстановлением публикации,
+правками, удалением и пересозданием всех четырёх контейнеров:
+
+```bash
+uv run --locked --group dev python docs/verification/issue-11-docker-probe.py \
+  /tmp/opencode/issue11-fresh --pause 180
+```
+
+При необходимости добавьте `--proxy`. Источник не подменяется; 429 завершает проверку
+ошибкой. [Авторский отчёт #11 и внешние блокеры](docs/verification/issue-11.md).
+Нужна свежая независимая приёмка; #11 остаётся открытой.
 
 Правило дублей первоначального сбора проверяется детерминированно:
 

@@ -11,7 +11,7 @@ from suplaper.website.query import Query
 from suplaper.website import Website
 
 
-# The Storage HTTP boundary resolves commands and queries without exposing SQLite.
+# The service HTTP boundary resolves commands and queries without exposing resources.
 @dataclass(frozen=True)
 class Rest(Website):
     queries: Mapping[str, Query]
@@ -38,7 +38,7 @@ class Rest(Website):
                 )
                 content = {}
             else:
-                raise LookupError(f"Storage route {route} is not available")
+                raise LookupError(f"Service route {route} is not available")
             status = "200 OK"
         except LookupError as exception:
             status, content = "404 Not Found", {"error": str(exception)}

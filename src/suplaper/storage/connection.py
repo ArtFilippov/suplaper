@@ -11,7 +11,7 @@ from suplaper.storage.message import Message
 from suplaper.storage.messages import Messages
 
 
-# A bounded, non-retrying connection to the separately deployed Storage service.
+# A bounded, non-retrying JSON connection to a separately deployed service.
 @dataclass(frozen=True)
 class Connection(Exchange):
     address: str
@@ -36,11 +36,11 @@ class Connection(Exchange):
                 )
         except HTTPError as exception:
             with exception:
-                reason = f"Storage HTTP {exception.code}: {exception.read().decode('utf-8', errors='replace')}"
+                reason = f"Service {self.address} HTTP {exception.code}: {exception.read().decode('utf-8', errors='replace')}"
                 if exception.code == 404:
                     raise LookupError(reason) from exception
                 if exception.code == 400:
                     raise ValueError(reason) from exception
                 raise OSError(reason) from exception
-        except HTTPException as exception:
-            raise OSError(f"Storage HTTP transport failed: {exception}") from exception
+        except (HTTPException, OSError) as exception:
+            raise OSError(f"Service {self.address} HTTP transport failed: {exception}") from exception

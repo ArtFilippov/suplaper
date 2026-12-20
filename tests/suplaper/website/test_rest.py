@@ -3,22 +3,308 @@ from datetime import datetime, timedelta, timezone
 import os
 from pathlib import Path
 import sqlite3
+import socket
 from tempfile import TemporaryDirectory
 from threading import Event
 from unittest import TestCase
 from urllib.parse import urlencode, urlsplit
 
+from suplaper.website.document import Document
+from suplaper.main.model import application as inference
+from suplaper.model.fixed import Fixed
+
 from .daily_utils import backlog, identities
-from .distributed_utils import storage
-from .http_utils import cycle, page, require, site
+from .distributed_utils import service, storage
+from .http_utils import cycle, failure, page, require, site
 from .monolith_utils import extraction, files
-from .preparation_utils import document
+from .preparation_utils import document, server
 from .review_utils import finality, form, invariants, status, submission, values
 from .schedule_utils import completion, held, rewind
 
 
-# Remote Storage is exercised through the running application's public HTTP interface.
+# Remote components are exercised through the running application's public HTTP interface.
 class TestRest(TestCase):
+    def test_unavailable_collector_does_not_complete_collection(self) -> None:
+        with TemporaryDirectory() as directory, socket.socket() as connection:
+            connection.bind(
+                (
+                    "127.0.0.1", 0
+                )
+            )
+            path = Path(directory)
+            with site(
+                path, collector=f"http://127.0.0.1:{connection.getsockname()[1]}"
+            ) as address:
+                reason = failure(address)
+            with closing(
+                sqlite3.connect(path / "overview.sqlite3")
+            ) as database:
+                counts = (
+                    database.execute("SELECT (SELECT count(*) FROM collection), (SELECT count(*) FROM papers)")
+                    .fetchone()
+                )
+        self.assertTrue(
+            counts == (0, 0) and "Connection refused" in reason,
+            "An unavailable Collector became an empty successful initial collection"
+        )
+
+    def test_invalid_remote_analysis_recovers_without_restarting_application(self) -> None:
+        with TemporaryDirectory() as directory, TemporaryDirectory() as application:
+            path, work = Path(directory), Path(application)
+            with storage(path) as remote, service(
+                work, "collector",
+                (
+                    str(work / "overview.pdfs"),
+                )
+            ) as collector, ExitStack() as processes:
+                with server(
+                    inference(
+                        Fixed({"summary": 42})
+                    )
+                ) as model:
+                    address = processes.enter_context(
+                        site(
+                            work, storage=remote, collector=collector, model=model
+                        )
+                    )
+                    backlog(
+                        path,
+                        (
+                            (
+                                "first", "2025", 2
+                            ),
+                            (
+                                "second", "2025", 1
+                            )
+                        )
+                    )
+                    before = identities(
+                        cycle(address)
+                    )
+                    port = urlsplit(model).port or 0
+                with service(
+                    work, "model", (), port=port
+                ):
+                    after = identities(
+                        cycle(address)
+                    )
+                finality(path)
+                _ = submission(
+                    address, "/save?paperId=first",
+                    values("Manual <>&")
+                )
+                _ = submission(
+                    address, "/delete?paperId=second", {}
+                )
+                restored = identities(
+                    cycle(address)
+                )
+                edited = form(
+                    address, "first"
+                )
+            with closing(
+                sqlite3.connect(path / "overview.sqlite3")
+            ) as database:
+                failures = (
+                    database.execute("SELECT reason FROM failures")
+                    .fetchall()
+                )
+        self.assertTrue(
+            before == [] and after == ["first", "second"] and restored == ["first"] and edited == values("Manual <>&") and len(failures) == 2 and all("non-text" in row[0] for row in failures),
+            "Malformed remote ML became success, lost failures or failed to recover while preserving edits and deletion"
+        )
+
+    def test_remote_collector_retains_complete_pdf_and_abstract(self) -> None:
+        with TemporaryDirectory() as directory, TemporaryDirectory() as documents, server(
+            Document(
+                document(
+                    (
+                        "First remote page", "Second remote page"
+                    )
+                )
+            )
+        ) as pdf:
+            path, work = Path(directory), Path(documents)
+            with service(
+                work, "collector",
+                (
+                    str(work / "overview.pdfs"),
+                )
+            ) as collector, service(
+                work, "model", ()
+            ) as model, site(
+                path, collector=collector, model=model
+            ) as address:
+                backlog(
+                    path,
+                    (
+                        (
+                            "pdf", "2025", 2
+                        ),
+                        (
+                            "fallback", "2025", 1
+                        )
+                    )
+                )
+                with closing(
+                    sqlite3.connect(path / "overview.sqlite3")
+                ) as database, database:
+                    _ = database.execute(
+                        "UPDATE papers SET metadata = json_set(metadata, '$.openAccessPdf.url', ?) WHERE paper_id = 'pdf'", (pdf,)
+                    )
+                    _ = database.execute(
+                        "UPDATE papers SET metadata = json_set(metadata, '$.openAccessPdf.url', ?) WHERE paper_id = 'fallback'", (pdf + "/missing",)
+                    )
+                published = identities(
+                    cycle(address)
+                )
+            with closing(
+                sqlite3.connect(path / "overview.sqlite3")
+            ) as database:
+                texts = (
+                    database.execute("SELECT paper_id, content FROM texts ORDER BY paper_id")
+                    .fetchall()
+                )
+            retained = (work / "overview.pdfs/paper-pdf.pdf").is_file()
+        self.assertEqual(
+            (
+                published, texts, retained
+            ),
+            (
+                [
+                    "pdf", "fallback"
+                ],
+                [
+                    (
+                        "fallback", "Available text for fallback"
+                    ),
+                    (
+                        "pdf", "First remote page\nSecond remote page"
+                    )
+                ],
+                True
+            ),
+            "Remote preparation lost full PDF pages, abstract fallback or Collector-owned files"
+        )
+
+    def test_unavailable_collector_does_not_prepare_local_fallback(self) -> None:
+        with TemporaryDirectory() as directory, socket.socket() as connection:
+            connection.bind(
+                (
+                    "127.0.0.1", 0
+                )
+            )
+            path = Path(directory)
+            with site(
+                path, collector=f"http://127.0.0.1:{connection.getsockname()[1]}"
+            ) as address:
+                backlog(
+                    path,
+                    (
+                        (
+                            "article", "2025", 1
+                        ),
+                    )
+                )
+                published = identities(
+                    cycle(address)
+                )
+            with closing(
+                sqlite3.connect(path / "overview.sqlite3")
+            ) as database:
+                counts = (
+                    database.execute("SELECT (SELECT count(*) FROM failures), (SELECT count(*) FROM texts)")
+                    .fetchone()
+                )
+        self.assertEqual(
+            (
+                published, counts
+            ),
+            (
+                [],
+                (
+                    1, 0
+                )
+            ),
+            "An unavailable Collector silently prepared a local fallback or lost the failed attempt"
+        )
+
+    def test_remote_blank_remains_final_after_service_stops(self) -> None:
+        with TemporaryDirectory() as directory:
+            path = Path(directory)
+            with service(
+                path, "model", ()
+            ) as model:
+                with site(
+                    path, model=model
+                ) as address:
+                    backlog(
+                        path,
+                        (
+                            (
+                                "article", "2025", 1
+                            ),
+                        )
+                    )
+                    published = identities(
+                        cycle(address)
+                    )
+                    blank = form(
+                        address, "article"
+                    )
+            finality(path)
+            with site(
+                path, model=model
+            ) as address:
+                restored = identities(
+                    cycle(address)
+                )
+        self.assertEqual(
+            (
+                published, blank, restored
+            ),
+            (
+                ["article"],
+                values(""),
+                ["article"]
+            ),
+            "Stopping remote ML lost its final blank analysis or caused recomputation"
+        )
+
+    def test_unavailable_model_does_not_publish_success(self) -> None:
+        with TemporaryDirectory() as directory, socket.socket() as connection:
+            connection.bind(
+                (
+                    "127.0.0.1", 0
+                )
+            )
+            path = Path(directory)
+            with site(
+                path, model=f"http://127.0.0.1:{connection.getsockname()[1]}"
+            ) as address:
+                backlog(
+                    path,
+                    (
+                        (
+                            "article", "2025", 1
+                        ),
+                    )
+                )
+                published = identities(
+                    cycle(address)
+                )
+            with closing(
+                sqlite3.connect(path / "overview.sqlite3")
+            ) as database:
+                failures = (
+                    database.execute("SELECT reason FROM failures")
+                    .fetchall()
+                )
+        self.assertTrue(
+            published == [] and len(failures) == 1 and "Connection refused" in failures[0][0],
+            "An unavailable ML service became a successful analysis or lost its failure"
+        )
+
     def test_remote_storage_restart_preserves_inflight_daily_quota(self) -> None:
         started = Event()
         release = Event()
@@ -33,6 +319,19 @@ class TestRest(TestCase):
             )
             day = today - timedelta(days=1)
             with ExitStack() as processes:
+                collector = processes.enter_context(
+                    service(
+                        work, "collector",
+                        (
+                            str(work / "overview.pdfs"),
+                        )
+                    )
+                )
+                model = processes.enter_context(
+                    service(
+                        work, "model", ()
+                    )
+                )
                 with storage(path) as remote:
                     backlog(
                         path,
@@ -68,7 +367,7 @@ class TestRest(TestCase):
                         )
                     address = processes.enter_context(
                         site(
-                            work, n=1, automatic=True, storage=remote
+                            work, n=1, automatic=True, storage=remote, collector=collector, model=model
                         )
                     )
                     if not started.wait(15):
@@ -91,7 +390,7 @@ class TestRest(TestCase):
                     )
                     finality(path)
             with storage(path) as remote, site(
-                work, n=3, automatic=True, storage=remote
+                work, n=3, automatic=True, storage=remote, collector=collector, model=model
             ) as address:
                 _ = completion(
                     path, timeout=15,
@@ -130,8 +429,15 @@ class TestRest(TestCase):
     def test_remote_publication_failure_retries_without_analysis(self) -> None:
         with TemporaryDirectory() as directory, TemporaryDirectory() as application:
             path, work = Path(directory), Path(application)
-            with storage(path) as remote, site(
-                work, storage=remote
+            with storage(path) as remote, service(
+                work, "collector",
+                (
+                    str(work / "overview.pdfs"),
+                )
+            ) as collector, service(
+                work, "model", ()
+            ) as model, site(
+                work, storage=remote, collector=collector, model=model
             ) as address:
                 backlog(
                     path,
@@ -154,7 +460,7 @@ class TestRest(TestCase):
             ) as database, database:
                 _ = database.execute("DROP TRIGGER reject_publish")
             with storage(path) as remote, site(
-                work, storage=remote
+                work, storage=remote, collector=collector, model=model
             ) as address:
                 after = identities(
                     cycle(address)

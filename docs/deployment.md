@@ -309,3 +309,134 @@ JSON, команды, логи и остановленные копии обои
 probe ошибкой. [Фактические результаты и промежуточные сбои #10](verification/issue-10.md).
 Проверка автора не заменяет свежую независимую приёмку и не закрывает issue.
 Свежая [независимая приёмка #10 завершена ACCEPT; issue CLOSED](verification/issue-10-independent.md).
+
+## Collector и ML service (#11)
+
+`compose.services.yaml` — один общий Compose для четырёх контейнеров:
+
+| Сервис | Внутренний адрес | Ответственность |
+| --- | --- | --- |
+| `storage` | `http://storage:8001` | SQLite, транзакции, очереди, состояния, строки. |
+| `collector` | `http://collector:8002` | Настоящий Semantic Scholar, метаданные, PDF и полный текст/fallback. |
+| `ml` | `http://ml:8003` | Один текст → один результат со всеми пустыми полями. |
+| `application` | `http://application:8000` | Прежний Web Master и GUI. |
+
+Скопируйте/заполните прежние `config.docker.example.toml` → `config.toml` и
+`.env.example` → `.env`. Один образ собирается Storage; остальные используют его.
+Настоящий API-ключ, `SEMANTIC_SCHOLAR_PAUSE` и `SEMANTIC_SCHOLAR_TIMEOUT` передаются
+только Collector. GUI публикуется на loopback хоста; внутренние сервисы host ports
+не публикуют. Браузерные маршруты и SSH-туннель прежние.
+
+```bash
+docker compose -f compose.services.yaml config --quiet
+docker compose -f compose.services.yaml up --build -d
+docker compose -f compose.services.yaml ps
+docker compose -f compose.services.yaml logs -f application collector ml storage
+curl --fail-with-body http://127.0.0.1:8000/
+
+docker compose -f compose.services.yaml restart collector ml
+docker compose -f compose.services.yaml up -d --no-deps --force-recreate collector
+docker compose -f compose.services.yaml stop
+docker compose -f compose.services.yaml start
+docker compose -f compose.services.yaml down
+```
+
+Все четыре контейнера имеют `unless-stopped` и штатный SIGTERM. `depends_on` при
+первом старте дожидается REST health каждого внутреннего сервиса. Health Collector/ML
+проверяет процесс, а не доступность Semantic Scholar или успех обработки. Collector
+последовательно обслуживает запросы; длительный поиск/подготовка может задержать его
+healthcheck. GUI при фоновой работе продолжает обслуживаться отдельно.
+
+### Адреса и тайм-ауты
+
+Для локального запуска отдельными Python-процессами (команды сервисов — в отдельных
+терминалах; сначала Storage):
+
+```bash
+uv run --locked python -m suplaper.main.storage /absolute/path/storage/overview.sqlite3 --port 8001
+uv run --locked python -m suplaper.main.collector /absolute/path/collector/overview.pdfs --port 8002
+uv run --locked python -m suplaper.main.model --port 8003
+
+SUPLAPER_COLLECTOR_URL=http://127.0.0.1:8002 \
+SUPLAPER_MODEL_URL=http://127.0.0.1:8003 \
+SUPLAPER_SERVICE_TIMEOUT=300 \
+  uv run --locked python -m suplaper.main config.toml --storage-url http://127.0.0.1:8001
+```
+
+Collector/ML по умолчанию слушают `127.0.0.1`; `--host` и `--port` меняют привязку,
+`--port 0` выбирает свободный порт и печатает URL. Collector сам создаёт PDF-каталог
+при скачивании. `SEMANTIC_SCHOLAR_*` задаются окружению Collector, не клиента.
+Для адресов в Compose используйте `environment` override application.
+
+`SUPLAPER_SERVICE_TIMEOUT` — секунды на **один полный HTTP-вызов Collector/ML**,
+по умолчанию 300. Поиск возвращает все страницы одной фразы; при большом индексе и
+паузе перед каждой страницей увеличьте это значение. API timeout (40 по умолчанию)
+относится к одному внешнему запросу источника. PDF timeout остаётся 40 секунд;
+Storage HTTP timeout — 40 секунд. Автоповторов внутри адаптеров нет.
+
+Без `SUPLAPER_COLLECTOR_URL`/`SUPLAPER_MODEL_URL` работают локальные реализации;
+обычный монолитный CLI и `compose.yaml` остаются прежними. `--manual` отключает только
+фоновую работу и совместим со всеми адресами.
+
+Отключённый Collector не завершает initial/weekly и не продвигает границу. Ошибка
+удалённой подготовки/ML записывается для статьи; готовый анализ/строка не создаются.
+Восстановление по прежнему URL не требует рестарта приложения: следующий ручной цикл
+или суточная попытка продолжает неуспешные статьи. Успех окончателен; публикация готового
+результата работает даже при отключённых Collector/ML. Правила очередей и состояний
+[сохраняются](contracts.md#collector-и-ml-rest-11).
+
+### Постоянные данные четырёхконтейнерного этапа
+
+| Volume | Единственный владелец | Содержимое |
+| --- | --- | --- |
+| `<project>_storage` | Storage | SQLite, WAL/SHM, метаданные, тексты, анализы, ошибки, слоты, строки, правки/удаления. |
+| `<project>_documents` | Collector | `/data/overview.pdfs/paper-<paperId>.pdf`. |
+| `<project>_work` | application | `/data/overview.daily.lock`; без SQLite и PDF. |
+| — | ML | Постоянное состояние не требуется. |
+
+`database = "/data/overview.sqlite3"` в TOML приложения здесь задаёт только путь lease;
+настоящая база задана командой Storage. Volumes не разделяются между сервисами.
+Перенос остановленной монолитной базы: SQLite/WAL/SHM → Storage, `overview.pdfs` →
+Collector, lease → application, владелец UID/GID 10001. При переносе из #10 PDF
+перемещаются из work в documents; исходные volumes автоматически не подключаются.
+
+Для согласованной резервной копии остановите все сервисы, архивируйте три `/data`
+той же командой `run --rm -T --no-deps --entrypoint tar <service> -C /data -czf - .`,
+как в #10, для `storage`, `collector`, `application`, затем выполните `start`.
+`down` сохраняет volumes; `down -v` удаляет их.
+
+### Внешняя live-проверка четырёх контейнеров
+
+```bash
+uv run --locked --group dev python docs/verification/issue-11-docker-probe.py \
+  /tmp/opencode/issue11-fresh --pause 180
+```
+
+Новый изолированный каталог/project/образ/volumes; при существующем host proxy добавьте
+`--proxy`. `NO_PROXY` включает все внутренние сервисы. `--port 18080` меняет порт GUI.
+`--query '...'` задаёт другой настоящий поисковый запрос вместо узкого OR-запроса по умолчанию.
+Источник остаётся настоящим Semantic Scholar; требуется выдача с ожидающей статьёй
+после порции n=1, доступным PDF и fallback аннотацией. Нет фиксированных paperId.
+
+Probe проверяет отказ initial при отключённом Collector; настоящий поиск, отдельное
+получение метаданных и автоматический daily; ошибки подготовки и ML, восстановление
+без пересчёта успеха; отказ публикации и её повтор при выключенных Collector/ML;
+все поля формы, удаление, PID1/restart и recreate каждого сервиса, stop/start,
+SQLite integrity/WAL, ровно четыре контейнера и непересекающиеся volumes.
+Сохраняются JSON-отчёт, команды, логи и остановленные копии данных. Docker-ресурсы
+только этого probe удаляются после прогона. 429 и другие внешние ошибки завершают
+проверку ошибкой, не skip/успехом. [Фактические результаты #11](verification/issue-11.md).
+
+Отдельная регрессия **после уже выполненного сбора** может использовать остановленную
+SQLite предыдущего настоящего live-прогона с двумя историческими статьями (PDF + fallback):
+
+```bash
+uv run --locked --group dev python docs/verification/issue-11-docker-saved.py \
+  /tmp/opencode/issue11-saved-fresh /absolute/path/prior-live/storage-data/overview.sqlite3 --proxy
+```
+
+Исходная SQLite открывается read-only; в новую Storage через REST передаются только
+метаданные/граница. Тексты, анализы и строки создаются заново. Probe скачивает настоящий
+PDF по сохранённой ссылке, проверяет отказы/восстановление и lifecycle четырёх контейнеров.
+Результат `PASS_SAVED_DATA_ONLY` не подтверждает новый поиск/получение метаданных из
+Semantic Scholar и не заменяет обязательный live-probe.

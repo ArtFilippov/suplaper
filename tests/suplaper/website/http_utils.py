@@ -13,7 +13,7 @@ from urllib.error import HTTPError
 
 
 @contextmanager
-def site(directory: Path, queries: Sequence[str] = ('"Attention Is All You Need for KV Cache in Diffusion LLMs"',), *, timeout: float = 40.0, n: int = 200, automatic: bool = False, abrupt: bool = False, storage: str = "") -> Generator[str]:
+def site(directory: Path, queries: Sequence[str] = ('"Attention Is All You Need for KV Cache in Diffusion LLMs"',), *, timeout: float = 40.0, n: int = 200, automatic: bool = False, abrupt: bool = False, storage: str = "", collector: str = "", model: str = "") -> Generator[str]:
     configuration = directory / "config.toml"
     _ = configuration.write_text(
         f'queries = {json.dumps(list(queries))}\ndatabase = "overview.sqlite3"\nhost = "127.0.0.1"\nport = 0\nn = {n}\nweekly_day = "mon"\nweekly_time = "03:00"\ndaily_time = "04:00"\ntimezone = "UTC"\n',
@@ -34,7 +34,9 @@ def site(directory: Path, queries: Sequence[str] = ('"Attention Is All You Need 
         stdout=subprocess.PIPE, stderr=log, text=True,
         env={
             **os.environ,
-            "SEMANTIC_SCHOLAR_TIMEOUT": str(timeout)
+            "SEMANTIC_SCHOLAR_TIMEOUT": str(timeout),
+            "SUPLAPER_COLLECTOR_URL": collector,
+            "SUPLAPER_MODEL_URL": model
         }
     ) as process:
         try:

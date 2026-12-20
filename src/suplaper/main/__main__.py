@@ -15,6 +15,7 @@ from wsgiref.simple_server import WSGIServer, make_server
 
 from suplaper.catalog.endpoint import Endpoint
 from suplaper.catalog.scholar import Scholar
+from suplaper.catalog.remote import Remote as Collected
 from suplaper.clock.system import System
 from suplaper.clock import Clock
 from suplaper.configuration import Configuration
@@ -26,6 +27,8 @@ from suplaper.gui.html import Html
 from suplaper.layout import Layout
 from suplaper.layout.review import Review
 from suplaper.model.blank import Blank
+from suplaper.model import Model
+from suplaper.model.remote import Remote as Inference
 from suplaper.storage.sqlite import Sqlite
 from suplaper.storage.daily import Daily
 from suplaper.storage.edition import Edition
@@ -51,6 +54,8 @@ from suplaper.schedule.occurrence import Occurrence
 from suplaper.schedule.journal import Journal
 from suplaper.text.abstract import Abstract
 from suplaper.text.pdf import Pdf
+from suplaper.text import Text
+from suplaper.text.remote import Remote as Prepared
 from suplaper.website.application import Application
 from suplaper.website.urlencoded import Urlencoded
 from suplaper.website import Website
@@ -145,7 +150,25 @@ def gui(database: sqlite3.Connection) -> Gui:
     )
 
 
+def transport(address: str) -> Exchange:
+    return Connection(
+        address,
+        build_opener(),
+        lambda content: Payload(content),
+        timeout=float(
+            os.environ.get(
+                "SUPLAPER_SERVICE_TIMEOUT", "300"
+            )
+        )
+    )
+
+
 def catalog() -> Catalog:
+    address = os.environ.get(
+        "SUPLAPER_COLLECTOR_URL", ""
+    )
+    if address:
+        return collector(address)
     return Scholar(
         Endpoint(
             build_opener(),
@@ -165,6 +188,27 @@ def catalog() -> Catalog:
         ),
         Json("utf-8")
     )
+
+
+def collector(address: str) -> Catalog:
+    return Collected(
+        transport(address),
+        Json("utf-8")
+    )
+
+
+def model() -> Model:
+    address = os.environ.get(
+        "SUPLAPER_MODEL_URL", ""
+    )
+    return Inference(transport(address)) if address else Blank(layout())
+
+
+def preparation(path: Path) -> Text:
+    address = os.environ.get(
+        "SUPLAPER_COLLECTOR_URL", ""
+    )
+    return Prepared(transport(address)) if address else Abstract(Pdf(build_opener(), path, timeout=40.0))
 
 
 def selection(database: sqlite3.Connection, queries: Sequence[str]) -> Workflow:
@@ -196,18 +240,11 @@ def analysis(database: sqlite3.Connection, path: Path, queries: Sequence[str], *
             database, queries
         ),
         storage(database),
-        Blank(
-            layout()
-        ),
+        model(),
         gui(database),
-        n=n,
-        queue=queue,
-        text=Abstract(
-            Pdf(
-                build_opener(),
-                path.with_suffix(".pdfs"),
-                timeout=40.0
-            )
+        n=n, queue=queue,
+        text=preparation(
+            path.with_suffix(".pdfs")
         )
     )
 
@@ -367,9 +404,7 @@ def composition(storage: Storage, collection: Collection, overview: Overview, qu
             System(timezone.utc)
         ),
         storage,
-        Blank(
-            layout()
-        ),
+        model(),
         Html(
             storage,
             layout(),
@@ -377,12 +412,8 @@ def composition(storage: Storage, collection: Collection, overview: Overview, qu
         ),
         n=quota(settings),
         queue=queue,
-        text=Abstract(
-            Pdf(
-                build_opener(),
-                documents(settings),
-                timeout=40.0
-            )
+        text=preparation(
+            documents(settings)
         )
     )
 

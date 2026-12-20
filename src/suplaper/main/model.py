@@ -1,0 +1,55 @@
+import argparse
+from collections.abc import Mapping
+
+from suplaper.layout.review import Review
+from suplaper.model import Model
+from suplaper.model.blank import Blank
+from suplaper.storage.message import Message
+from suplaper.storage.payload import Payload
+from suplaper.website import Website
+from suplaper.website.hosting_utils import serve
+from suplaper.website.query import Query
+from suplaper.website.rest import Rest
+
+
+def queries(model: Model) -> Mapping[str, Query]:
+    def analysis(identity: str, message: Message) -> Mapping[str, object]:
+        return {"result": dict(model.analysis(message.text("text")))}
+
+    def health(identity: str, message: Message) -> Mapping[str, object]:
+        return {"status": "ready"}
+
+    return {
+        "POST /analysis": analysis,
+        "GET /health": health
+    }
+
+
+def application(model: Model) -> Website:
+    return Rest(
+        queries(model),
+        {}, lambda content: Payload(content)
+    )
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="ML REST / blank structured analysis")
+    _ = parser.add_argument(
+        "--host", default="127.0.0.1"
+    )
+    _ = parser.add_argument(
+        "--port", type=int, default=8003
+    )
+    arguments = parser.parse_args()
+    serve(
+        application(
+            Blank(
+                Review()
+            )
+        ),
+        arguments.host, arguments.port
+    )
+
+
+if __name__ == "__main__":
+    main()
