@@ -22,9 +22,11 @@ from suplaper.model.blank import Blank
 from suplaper.paper import Paper
 from suplaper.paper.snapshot import Snapshot
 from suplaper.storage.sqlite import Sqlite
+from suplaper.storage.edition import Edition
 from suplaper.text.abstract import Abstract
 from suplaper.text.pdf import Pdf
 from suplaper.website.application import Application
+from suplaper.website.urlencoded import Urlencoded
 from suplaper.workflow.initial import Initial
 from suplaper.workflow.master import Master
 
@@ -101,7 +103,10 @@ def serve(path: Path, queries: Sequence[str], host: str, port: int) -> None:
         )
         storage.prepare()
         gui = Html(
-            storage, schema
+            storage, schema,
+            Edition(
+                database, schema
+            )
         )
         workflow = Master(
             Initial(
@@ -141,7 +146,7 @@ def serve(path: Path, queries: Sequence[str], host: str, port: int) -> None:
             host,
             port,
             Application(
-                workflow, gui
+                workflow, gui, Urlencoded("utf-8")
             )
         ) as server:
             print(

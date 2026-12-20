@@ -4,16 +4,352 @@ from pathlib import Path
 import re
 from contextlib import closing
 import sqlite3
+from urllib.parse import urlencode
 from tempfile import TemporaryDirectory
 from unittest import TestCase
 from uuid import uuid4
 
 from .http_utils import cycle, failure, page, require, site
 from .initial_utils import dates, expectation, restriction
+from .preparation_utils import echo, processing, seed
+from .review_utils import finality, form, invariants, status, submission, values
 
 
 # The overview observed through a real local HTTP connection.
 class TestApplication(TestCase):
+    def test_live_manual_revision_and_deletion_survive_process_restarts(self) -> None:
+        require()
+        expected = {name: name + ': Ручная правка <>&"\n+%' for name in values("")}
+        with TemporaryDirectory() as directory:
+            path = Path(directory)
+            with processing(
+                path, echo(path), queries=(
+                    '"Leveraging large language models for rare disease named entity recognition" | "Attention Is All You Need for KV Cache in Diffusion LLMs"',
+                )
+            ) as address:
+                identities = re.findall(
+                    r'data-paper-id="([^"]+)"',
+                    cycle(address)
+                )
+                if len(identities) < 2:
+                    raise RuntimeError("Live source did not publish two articles for manual editing and deletion")
+                original = invariants(path)
+                inputs = (path / "inputs.jsonl").read_text(encoding="utf-8")
+                _ = submission(
+                    address,
+                    "/save?" + urlencode({"paperId": identities[-1]}),
+                    expected
+                )
+                opened = form(
+                    address, identities[-1]
+                )
+            finality(path)
+            with site(
+                path, ("(",), timeout=0.000001
+            ) as address:
+                restarted = form(
+                    address, identities[-1]
+                )
+                _ = cycle(address)
+                _ = submission(
+                    address,
+                    "/delete?" + urlencode({"paperId": identities[0]}),
+                    {}
+                )
+            with site(
+                path, ("(",), timeout=0.000001
+            ) as address:
+                repeated = cycle(address)
+                visible = re.findall(
+                    r'data-paper-id="([^"]+)"', repeated
+                )
+                retained = invariants(path)
+                edited = form(
+                    address, identities[-1]
+                )
+                _ = submission(
+                    address,
+                    "/save?" + urlencode({"paperId": identities[-1]}),
+                    values("")
+                )
+                cleared = form(
+                    address, identities[-1]
+                )
+            print(
+                f"Live review: paperIds={identities}; published={len(original)}, visible after deletion={visible}; ML inputs={len(inputs.splitlines())}; two process restarts", flush=True
+            )
+            unchanged = (path / "inputs.jsonl").read_text(encoding="utf-8") == inputs
+        self.assertTrue(
+            opened == restarted == edited == expected and retained == original and visible == identities[1:] and cleared == values("") and unchanged, "Real-source rows lost manual fields, deletion, original analysis/publication or order after process restarts"
+        )
+
+    def test_editing_does_not_run_analysis_or_process_pending_articles(self) -> None:
+        with TemporaryDirectory() as directory:
+            path = Path(directory)
+            with processing(
+                path,
+                echo(path)
+            ) as address:
+                seed(
+                    path, pdf="", abstract="Available abstract"
+                )
+                _ = cycle(address)
+                original = (path / "inputs.jsonl").read_text(encoding="utf-8")
+                with closing(
+                    sqlite3.connect(path / "overview.sqlite3")
+                ) as database, database:
+                    _ = database.execute("INSERT INTO papers SELECT 'pending', replace(metadata, 'article', 'pending'), abstract FROM papers WHERE paper_id = 'article'")
+                _ = submission(
+                    address, "/save?paperId=article",
+                    values("Manual text")
+                )
+                _ = submission(
+                    address, "/delete?paperId=article", {}
+                )
+                inputs = (path / "inputs.jsonl").read_text(encoding="utf-8")
+        self.assertEqual(
+            inputs, original, "Manual editing or deletion invoked ML or processed pending articles"
+        )
+
+    def test_hidden_row_cannot_be_opened_or_restored_by_stale_form(self) -> None:
+        with TemporaryDirectory() as directory:
+            path = Path(directory)
+            with site(path) as address:
+                seed(
+                    path, pdf="", abstract="Available abstract"
+                )
+                _ = cycle(address)
+                _ = submission(
+                    address, "/delete?paperId=article", {}
+                )
+                opened = status(
+                    address, "/edit?paperId=article", method="GET", body=b""
+                )
+                saved = status(
+                    address, "/save?paperId=article", method="POST",
+                    body=bytes(
+                        urlencode(
+                            values("Stale edit")
+                        ),
+                        "utf-8"
+                    )
+                )
+                repeated = submission(
+                    address, "/delete?paperId=article", {}
+                )
+        self.assertEqual(
+            (opened, saved, 'data-paper-id="article"' in repeated), (404, 404, False),
+            "A deleted row remained editable or a stale form/repeated deletion restored it"
+        )
+
+    def test_extra_manual_field_does_not_change_metadata(self) -> None:
+        with TemporaryDirectory() as directory:
+            path = Path(directory)
+            with site(path) as address:
+                seed(
+                    path, pdf="", abstract="Available abstract"
+                )
+                before = cycle(address)
+                code = status(
+                    address, "/save?paperId=article", method="POST",
+                    body=urlencode(
+                        {
+                            **values("Invalid edit"),
+                            "added": "2099-01-01"
+                        }
+                    ).encode()
+                )
+                after = page(address)
+        self.assertEqual(
+            (code, after), (400, before), "An extra manual field was accepted or partially changed the overview"
+        )
+
+    def test_missing_manual_field_does_not_partially_save(self) -> None:
+        with TemporaryDirectory() as directory:
+            path = Path(directory)
+            with site(path) as address:
+                seed(
+                    path, pdf="", abstract="Available abstract"
+                )
+                before = cycle(address)
+                code = status(
+                    address, "/save?paperId=article", method="POST",
+                    body=urlencode({name: value for name, value in values("Invalid edit").items() if name != "comment"}).encode()
+                )
+                after = page(address)
+        self.assertEqual(
+            (code, after), (400, before), "A missing manual field was accepted or partially changed the overview"
+        )
+
+    def test_repeated_manual_field_does_not_partially_save(self) -> None:
+        with TemporaryDirectory() as directory:
+            path = Path(directory)
+            with site(path) as address:
+                seed(
+                    path, pdf="", abstract="Available abstract"
+                )
+                before = cycle(address)
+                code = status(
+                    address, "/save?paperId=article", method="POST",
+                    body=bytes(
+                        urlencode(
+                            values("Invalid edit")
+                        ) + "&summary=duplicate", "utf-8"
+                    )
+                )
+                after = page(address)
+        self.assertEqual(
+            (code, after), (400, before), "Repeated manual fields were accepted or partially changed the overview"
+        )
+
+    def test_existing_database_gains_deletion_storage_without_losing_rows(self) -> None:
+        with TemporaryDirectory() as directory:
+            path = Path(directory)
+            with site(path) as address:
+                seed(
+                    path, pdf="", abstract="Available abstract"
+                )
+                before = cycle(address)
+            with closing(
+                sqlite3.connect(path / "overview.sqlite3")
+            ) as database, database:
+                _ = database.execute("DROP TABLE deletions")
+            with site(path) as address:
+                after = page(address)
+                deleted = submission(
+                    address, "/delete?paperId=article", {}
+                )
+        self.assertTrue(
+            before == after and 'data-paper-id="article"' not in deleted,
+            "Preparing an existing database lost its overview or failed to add persistent deletion"
+        )
+
+    def test_manual_fields_survive_reopening_and_process_restart(self) -> None:
+        expected = {name: '\n' + name + ': Ручная правка <script>" & </textarea>\nвторая строка + %' for name in values("")}
+        with TemporaryDirectory() as directory:
+            path = Path(directory)
+            with site(path) as address:
+                seed(
+                    path, pdf="", abstract="Available abstract"
+                )
+                _ = cycle(address)
+                original = invariants(path)
+                saved = submission(
+                    address, "/save?paperId=article", expected
+                )
+                opened = form(
+                    address, "article"
+                )
+            with site(
+                path, ("(",), timeout=0.000001
+            ) as address:
+                restarted = form(
+                    address, "article"
+                )
+                repeated = cycle(address)
+                retained = invariants(path)
+        self.assertEqual(
+            (opened, restarted, repeated == saved, retained, "<script>" in saved),
+            (expected, expected, True, original, False),
+            "Manual fields were lost, interpreted as HTML, overwritten on restart, or changed original metadata/analysis/publication"
+        )
+
+    def test_all_manual_fields_can_be_cleared(self) -> None:
+        with TemporaryDirectory() as directory:
+            path = Path(directory)
+            with site(path) as address:
+                seed(
+                    path, pdf="", abstract="Available abstract"
+                )
+                _ = cycle(address)
+                _ = submission(
+                    address, "/save?paperId=article",
+                    values("Manual text")
+                )
+                _ = submission(
+                    address, "/save?paperId=article",
+                    values("")
+                )
+                cleared = form(
+                    address, "article"
+                )
+        self.assertEqual(
+            cleared, values(""), "Empty manual values were rejected or previous values remained"
+        )
+
+    def test_deletion_survives_restart_without_losing_article_analysis_or_publication(self) -> None:
+        with TemporaryDirectory() as directory:
+            path = Path(directory)
+            with site(path) as address:
+                seed(
+                    path, pdf="", abstract="Available abstract"
+                )
+                _ = cycle(address)
+                original = invariants(path)
+                deleted = submission(
+                    address, "/delete?paperId=article", {}
+                )
+            with site(
+                path, ("(",), timeout=0.000001
+            ) as address:
+                repeated = cycle(address)
+                retained = invariants(path)
+        self.assertTrue(
+            original and retained == original and deleted == repeated and 'data-paper-id="article"' not in repeated,
+            "Deletion lost the article, successful analysis or publication, or repeated processing restored the hidden row"
+        )
+
+    def test_editing_old_row_does_not_change_publication_order(self) -> None:
+        with TemporaryDirectory() as directory:
+            path = Path(directory)
+            with site(path) as address:
+                seed(
+                    path, pdf="", abstract="Available abstract"
+                )
+                _ = cycle(address)
+                with closing(
+                    sqlite3.connect(path / "overview.sqlite3")
+                ) as database, database:
+                    _ = database.execute("INSERT INTO papers SELECT 'newer', replace(metadata, 'article', 'newer'), abstract FROM papers WHERE paper_id = 'article'")
+                before = cycle(address)
+                after = submission(
+                    address, "/save?paperId=article",
+                    values("Edited older row")
+                )
+        self.assertEqual(
+            (
+                re.findall(
+                    r'data-paper-id="([^"]+)"', before
+                ),
+                re.findall(
+                    r'data-paper-id="([^"]+)"', after
+                )
+            ),
+            (
+                [
+                    "newer", "article"
+                ],
+                [
+                    "newer", "article"
+                ]
+            ),
+            "Editing moved the older row ahead of a more recently published overview row"
+        )
+
+    def test_edit_form_contains_all_analysis_fields_and_comment(self) -> None:
+        with TemporaryDirectory() as directory:
+            path = Path(directory)
+            with site(path) as address:
+                seed(
+                    path, pdf="", abstract="Available abstract"
+                )
+                overview = cycle(address)
+                content = page(address + "/edit?paperId=article")
+        self.assertTrue(
+            "Изменить" in overview and "Удалить" in overview and "Сохранить" in content and re.findall(r'<textarea name="([^"]+)"', content) == list(values("")),
+            "The overview did not expose editing/deletion and a form for all eleven analysis fields and comment"
+        )
+
     def test_completed_collection_survives_restart_without_source(self) -> None:
         with TemporaryDirectory() as directory:
             with site(
@@ -43,9 +379,9 @@ class TestApplication(TestCase):
         self.assertEqual(
             [unescape(value) for value in re.findall(r"<th>(.*?)</th>", content)],
             [
-                "Дата и время добавления в таблицу", "Название статьи", "Ссылка на скачивание PDF", "Название издания или конференции", "Год публикации", "Цитирования", "Релевантность", "Аффилиации авторов", "Ссылка на код, если есть", "Достоинства метода", "Недостатки метода", "Датасеты, на которых проверяли качество", "Метрики качества и результаты", "Быстродействие, VRAM, число параметров", "Размер входа, например изображения", "Summary: методы и алгоритмы, 1–3 абзаца", "Мотивация: назначение компонентов и claims авторов", "Комментарий"
+                "Дата и время добавления в таблицу", "Название статьи", "Ссылка на скачивание PDF", "Название издания или конференции", "Год публикации", "Цитирования", "Релевантность", "Аффилиации авторов", "Ссылка на код, если есть", "Достоинства метода", "Недостатки метода", "Датасеты, на которых проверяли качество", "Метрики качества и результаты", "Быстродействие, VRAM, число параметров", "Размер входа, например изображения", "Summary: методы и алгоритмы, 1–3 абзаца", "Мотивация: назначение компонентов и claims авторов", "Комментарий", "Действия"
             ],
-            "The overview does not contain the specified eighteen columns in order"
+            "The overview does not contain the specified eighteen data columns and row actions in order"
         )
 
     def test_startup_creates_database_without_browser_actions(self) -> None:
@@ -78,7 +414,7 @@ class TestApplication(TestCase):
             r'<tr data-paper-id="[0-9a-f]{40}">(.*?)</tr>', content
         )
         self.assertTrue(
-            rows and all(re.fullmatch(r'<td>\d{4}-\d{2}-\d{2}T[^<]+</td><td>[^<]+</td>(?:<td>.*?</td>){4}(?:<td></td>){12}', row) for row in rows),
+            rows and all(re.fullmatch(r'<td>\d{4}-\d{2}-\d{2}T[^<]+</td><td>[^<]+</td>(?:<td>.*?</td>){4}(?:<td></td>){12}<td>.*</td>', row) for row in rows),
             "Live articles were not published with timestamps and eleven empty analysis fields plus comment"
         )
 

@@ -23,9 +23,11 @@ from suplaper.model import Model
 from suplaper.model.echo import Echo
 from suplaper.model.fixed import Fixed
 from suplaper.storage.sqlite import Sqlite
+from suplaper.storage.edition import Edition
 from suplaper.text.abstract import Abstract
 from suplaper.text.pdf import Pdf
 from suplaper.website.application import Application
+from suplaper.website.urlencoded import Urlencoded
 from suplaper.website.website import Website
 from suplaper.workflow.initial import Initial
 from suplaper.workflow.master import Master
@@ -130,7 +132,10 @@ def processing(directory: Path, model: Model, *, queries: Sequence[str] = ("unus
         )
         storage.prepare()
         gui = Html(
-            storage, schema
+            storage, schema,
+            Edition(
+                database, schema
+            )
         )
         with server(
             Application(
@@ -162,7 +167,7 @@ def processing(directory: Path, model: Model, *, queries: Sequence[str] = ("unus
                         )
                     )
                 ),
-                gui
+                gui, Urlencoded("utf-8")
             )
         ) as address:
             yield address

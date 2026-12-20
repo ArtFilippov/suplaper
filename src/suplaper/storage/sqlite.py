@@ -37,6 +37,9 @@ class Sqlite(Storage):
                     added TEXT NOT NULL,
                     content TEXT NOT NULL
                 );
+                CREATE TABLE IF NOT EXISTS deletions (
+                    paper_id TEXT PRIMARY KEY REFERENCES rows(paper_id)
+                );
                 CREATE TABLE IF NOT EXISTS collection (
                     singleton INTEGER PRIMARY KEY CHECK (singleton = 1),
                     completed TEXT NOT NULL
@@ -156,7 +159,7 @@ class Sqlite(Storage):
     @override
     def rows(self) -> Sequence[Mapping[str, str]]:
         with self.database as database:
-            return [json.loads(row[0]) for row in database.execute("SELECT content FROM rows ORDER BY added DESC, rowid DESC")]
+            return [json.loads(row[0]) for row in database.execute("SELECT content FROM rows WHERE paper_id NOT IN (SELECT paper_id FROM deletions) ORDER BY added DESC, rowid DESC")]
 
     @override
     def retain(self, identity: str, text: str) -> None:
