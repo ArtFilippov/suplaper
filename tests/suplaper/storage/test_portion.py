@@ -1,4 +1,5 @@
 from contextlib import closing
+from datetime import datetime, timezone
 from pathlib import Path
 import sqlite3
 from tempfile import TemporaryDirectory
@@ -6,12 +7,214 @@ from unittest import TestCase
 
 from ..website.daily_utils import backlog, finals, identities
 from ..website.http_utils import cycle, failure, page, site
-from ..website.restart_utils import crash, interrupt, mark
+from ..website.restart_utils import crash, interrupt, mark, suspension
+from ..website.review_utils import form, submission, values
 from ..website.schedule_utils import completion, scheduled
+from .quota_utils import interruption
 
 
 # A partially published daily slot keeps its original quota after SIGKILL.
 class TestPortion(TestCase):
+    def test_selection_precedes_the_first_claim_and_ignores_later_candidates(self) -> None:
+        with TemporaryDirectory() as directory:
+            path = Path(directory)
+            before = interruption(
+                path, stage="claim"
+            )
+            backlog(
+                path,
+                [
+                    (
+                        "new-historical", "2025", 999
+                    ),
+                    (
+                        "aaa-fresh", "2026-01-08", 0
+                    )
+                ]
+            )
+            with scheduled(
+                path, "2026-01-08T12:00:00+00:00", "UTC", "04:00", n=4
+            ) as address:
+                rows = identities(
+                    cycle(address)
+                )
+        self.assertEqual(
+            (
+                before, rows
+            ),
+            (
+                {
+                    "selection": 4,
+                    "texts": 0,
+                    "analyses": 0,
+                    "failures": 0
+                },
+                [
+                    "fresh-0", "fresh-1", "older-0", "older-1"
+                ]
+            ),
+            "The first claim preceded durable membership or restart replaced it with newer candidates"
+        )
+
+    def test_saved_text_without_result_or_failure_resumes_the_same_selection(self) -> None:
+        with TemporaryDirectory() as directory:
+            path = Path(directory)
+            before = interruption(
+                path, stage="text"
+            )
+            backlog(
+                path,
+                [
+                    (
+                        "new-historical", "2025", 999
+                    ),
+                    (
+                        "aaa-fresh", "2026-01-08", 0
+                    )
+                ]
+            )
+            with scheduled(
+                path, "2026-01-08T12:00:00+00:00", "UTC", "04:00", n=1
+            ) as address:
+                rows = identities(
+                    cycle(address)
+                )
+        self.assertEqual(
+            (
+                before, rows
+            ),
+            (
+                {
+                    "selection": 4,
+                    "texts": 1,
+                    "analyses": 0,
+                    "failures": 0
+                },
+                [
+                    "fresh-0", "fresh-1", "older-0", "older-1"
+                ]
+            ),
+            "A text-only interruption lost an unfinished attempt or changed the reserved membership"
+        )
+
+    def test_saved_result_without_publication_or_failure_is_final(self) -> None:
+        with TemporaryDirectory() as directory:
+            path = Path(directory)
+            before = interruption(
+                path, stage="result"
+            )
+            finals(path)
+            with scheduled(
+                path, "2026-01-08T12:00:00+00:00", "UTC", "04:00", n=4
+            ) as address:
+                rows = identities(
+                    cycle(address)
+                )
+            with closing(
+                sqlite3.connect(path / "overview.sqlite3")
+            ) as database:
+                errors = (
+                    database.execute("SELECT count(*) FROM failures")
+                    .fetchone()
+                )[0]
+        self.assertEqual(
+            (
+                before, rows, errors
+            ),
+            (
+                {
+                    "selection": 4,
+                    "texts": 1,
+                    "analyses": 1,
+                    "failures": 0
+                },
+                [
+                    "fresh-0", "fresh-1", "older-0", "older-1"
+                ],
+                0
+            ),
+            "A result-only interruption repeated successful work, lost publication or refilled its slot"
+        )
+
+    def test_both_quotas_and_edits_survive_repeated_kills_and_priority_changes(self) -> None:
+        with TemporaryDirectory() as directory:
+            path = Path(directory)
+            _ = crash(
+                path, fresh=3
+            )
+            finals(path)
+            with suspension(
+                path, n=4
+            ) as address:
+                _ = submission(
+                    address, "/save?paperId=older-0",
+                    values("During blocked PDF")
+                )
+                backlog(
+                    path,
+                    [
+                        (
+                            "new-historical", "2025", 999
+                        ),
+                        (
+                            "aaa-fresh",
+                            datetime.now(timezone.utc)
+                            .date()
+                            .isoformat(),
+                            0
+                        )
+                    ]
+                )
+                with closing(
+                    sqlite3.connect(path / "overview.sqlite3")
+                ) as database:
+                    selected = (
+                        database.execute("SELECT paper_id FROM daily_attempts ORDER BY ordinal")
+                        .fetchall()
+                    )
+            with suspension(
+                path, n=1
+            ):
+                pass
+            with site(
+                path, n=4, automatic=True
+            ) as address:
+                _ = completion(
+                    path, timeout=15
+                )
+                rows = identities(
+                    page(address)
+                )
+                edited = form(
+                    address, "older-0"
+                )
+                with closing(
+                    sqlite3.connect(path / "overview.sqlite3")
+                ) as database:
+                    errors = (
+                        database.execute("SELECT count(*) FROM failures")
+                        .fetchone()
+                    )[0]
+        self.assertEqual(
+            (
+                selected, rows, edited, errors
+            ),
+            (
+                [
+                    ("fresh-0",),
+                    ("fresh-1",),
+                    ("older-0",),
+                    ("older-1",)
+                ],
+                [
+                    "fresh-0", "fresh-1", "older-0", "older-1"
+                ],
+                values("During blocked PDF"),
+                0
+            ),
+            "Repeated kills expanded either quota, repeated successful work or blocked/lost concurrent edits"
+        )
+
     def test_killed_slot_does_not_select_a_replacement_portion(self) -> None:
         with TemporaryDirectory() as directory:
             path = Path(directory)
