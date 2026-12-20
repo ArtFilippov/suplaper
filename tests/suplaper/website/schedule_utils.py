@@ -1,0 +1,151 @@
+from collections.abc import Generator, Sequence
+from contextlib import closing, contextmanager
+from datetime import time
+from pathlib import Path
+from socket import socket
+import sqlite3
+from threading import Event, Thread
+from time import monotonic, sleep
+from zoneinfo import ZoneInfo
+
+from suplaper.clock.moment import Moment
+from suplaper.main.__main__ import analysis, gui
+from suplaper.schedule.agenda import Agenda
+from suplaper.schedule.calendar import Calendar
+from suplaper.website.application import Application
+from suplaper.website.urlencoded import Urlencoded
+from suplaper.workflow.scheduled import Scheduled
+
+from .daily_utils import identities
+from .http_utils import page
+from .preparation_utils import server
+
+
+def publication(address: str) -> list[str]:
+    deadline = monotonic() + 15
+    while monotonic() < deadline:
+        rows = identities(
+            page(address)
+        )
+        if rows:
+            return rows
+        sleep(0.1)
+    raise RuntimeError("Automatic daily processing did not publish its portion")
+
+
+def snapshot(directory: Path) -> dict[str, str | int]:
+    with closing(
+        sqlite3.connect(directory / "overview.sqlite3")
+    ) as database:
+        row = database.execute("""
+            SELECT (SELECT count(*) FROM papers),
+                (SELECT count(DISTINCT json_extract(metadata, '$.paperId')) FROM papers),
+                (SELECT count(*) FROM analyses), (SELECT count(*) FROM rows),
+                (SELECT count(*) FROM failures),
+                coalesce((SELECT completed FROM collection), ''),
+                coalesce((SELECT completed FROM schedule WHERE name = 'daily'), ''),
+                coalesce((SELECT min(coalesce(json_extract(metadata, '$.publicationDate'),
+                    printf('%04d-01-01', json_extract(metadata, '$.year')))) FROM papers), '')
+        """).fetchone()
+    return dict(
+        zip(
+            (
+                "papers", "unique", "analyses", "rows", "failures", "boundary", "daily", "oldest"
+            ),
+            row, strict=True
+        )
+    )
+
+
+def completion(directory: Path, *, previous: str = "", timeout: float = 900) -> dict[str, str | int]:
+    deadline = monotonic() + timeout
+    while monotonic() < deadline:
+        diagnostic = (directory / "stderr.log").read_text(encoding="utf-8")
+        if "Background work failed:" in diagnostic:
+            raise RuntimeError(diagnostic)
+        state = snapshot(directory)
+        if state["boundary"] and state["boundary"] != previous and state["daily"]:
+            return state
+        sleep(1)
+    raise RuntimeError("Automatic collection and daily processing did not complete")
+
+
+def interruption(directory: Path) -> str:
+    deadline = monotonic() + 180
+    while monotonic() < deadline:
+        diagnostic = (directory / "stderr.log").read_text(encoding="utf-8")
+        if "429" in diagnostic:
+            raise RuntimeError(diagnostic)
+        if "Background work failed:" in diagnostic:
+            return diagnostic
+        sleep(1)
+    raise RuntimeError("The deliberately interrupted search did not report its failure")
+
+
+@contextmanager
+def scheduled(directory: Path, instant: str, zone: str, at: str, *, weekdays: Sequence[int] = (0, 1, 2, 3, 4, 5, 6)) -> Generator[str]:
+    database = sqlite3.connect(
+        directory / "overview.sqlite3", check_same_thread=False
+    )
+    with closing(database), server(
+        Application(
+            Scheduled(
+                analysis(
+                    database, directory / "overview.sqlite3", ("unused",), n=1
+                ),
+                Calendar(
+                    weekdays,
+                    time.fromisoformat(at),
+                    ZoneInfo(zone),
+                    Moment(instant)
+                ),
+                Agenda(database),
+                "daily"
+            ),
+            gui(database),
+            Urlencoded("utf-8")
+        )
+    ) as address:
+        yield address
+
+
+def rewind(directory: Path, boundary: str) -> None:
+    with closing(
+        sqlite3.connect(directory / "overview.sqlite3")
+    ) as database, database:
+        _ = database.execute(
+            "UPDATE collection SET completed = ?", (boundary,)
+        )
+
+
+def transmit(connection: socket, started: Event, release: Event, content: bytes) -> None:
+    with closing(
+        connection.accept()[0]
+    ) as response:
+        response.settimeout(10)
+        _ = response.recv(65536)
+        started.set()
+        if not release.wait(90):
+            raise RuntimeError("The background download was not released")
+        response.sendall(
+            f"HTTP/1.1 200 OK\r\nContent-Type: application/pdf\r\nContent-Length: {len(content)}\r\nConnection: close\r\n\r\n".encode() + content
+        )
+
+
+@contextmanager
+def held(started: Event, release: Event, content: bytes) -> Generator[str]:
+    with socket() as connection:
+        connection.bind(
+            (
+                "127.0.0.1", 0
+            )
+        )
+        connection.listen()
+        connection.settimeout(15)
+        thread = Thread(target=lambda: transmit(connection, started, release, content))
+        thread.start()
+        try:
+            yield f"http://127.0.0.1:{connection.getsockname()[1]}/pdf"
+        finally:
+            release.set()
+            thread.join(timeout=15)

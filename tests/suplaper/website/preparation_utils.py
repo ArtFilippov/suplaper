@@ -24,6 +24,7 @@ from suplaper.model import Model
 from suplaper.model.echo import Echo
 from suplaper.model.fixed import Fixed
 from suplaper.storage.sqlite import Sqlite
+from suplaper.storage.harvest import Harvest
 from suplaper.storage.daily import Daily
 from suplaper.storage.edition import Edition
 from suplaper.text.abstract import Abstract
@@ -158,7 +159,7 @@ def processing(directory: Path, model: Model, *, queries: Sequence[str] = ("unus
                             ),
                             Json("utf-8")
                         ),
-                        storage, queries,
+                        Harvest(database), queries,
                         System(timezone.utc)
                     ),
                     storage, model, gui, n=n,

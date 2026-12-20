@@ -44,6 +44,10 @@ class Sqlite(Storage):
                     singleton INTEGER PRIMARY KEY CHECK (singleton = 1),
                     completed TEXT NOT NULL
                 );
+                CREATE TABLE IF NOT EXISTS schedule (
+                    name TEXT PRIMARY KEY,
+                    completed TEXT NOT NULL
+                );
                 CREATE TABLE IF NOT EXISTS texts (
                     paper_id TEXT PRIMARY KEY REFERENCES papers(paper_id),
                     content TEXT NOT NULL
@@ -80,32 +84,6 @@ class Sqlite(Storage):
         return self.documents.paper(
             row[0].encode("utf-8")
         )
-
-    @override
-    def collected(self) -> bool:
-        with self.database as database:
-            return database.execute("SELECT 1 FROM collection WHERE singleton = 1").fetchone() is not None
-
-    @override
-    def collect(self, papers: Sequence[Paper]) -> None:
-        entries = [
-            (
-                paper.identity(),
-                paper.metadata(),
-                paper.text()
-            ) for paper in papers
-        ]
-        with self.database as database:
-            _ = database.executemany(
-                "INSERT INTO papers VALUES (?, ?, ?) ON CONFLICT(paper_id) DO NOTHING",
-                entries
-            )
-            _ = database.execute(
-                "INSERT INTO collection VALUES (1, ?)",
-                (
-                    self.clock.now(),
-                )
-            )
 
     @override
     def papers(self) -> Sequence[Paper]:

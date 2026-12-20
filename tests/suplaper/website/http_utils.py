@@ -13,18 +13,21 @@ from urllib.error import HTTPError
 
 
 @contextmanager
-def site(directory: Path, queries: Sequence[str] = ('"Attention Is All You Need for KV Cache in Diffusion LLMs"',), *, timeout: float = 40.0, n: int = 200) -> Generator[str]:
+def site(directory: Path, queries: Sequence[str] = ('"Attention Is All You Need for KV Cache in Diffusion LLMs"',), *, timeout: float = 40.0, n: int = 200, automatic: bool = False) -> Generator[str]:
     configuration = directory / "config.toml"
     _ = configuration.write_text(
-        f'queries = {json.dumps(list(queries))}\ndatabase = "overview.sqlite3"\nhost = "127.0.0.1"\nport = 0\nn = {n}\n',
+        f'queries = {json.dumps(list(queries))}\ndatabase = "overview.sqlite3"\nhost = "127.0.0.1"\nport = 0\nn = {n}\nweekly_day = "mon"\nweekly_time = "03:00"\ndaily_time = "04:00"\ntimezone = "UTC"\n',
         encoding="utf-8",
     )
-    with subprocess.Popen(
+    with (directory / "stderr.log").open(
+        "w+", encoding="utf-8"
+    ) as log, subprocess.Popen(
         [
             sys.executable, "-m", "suplaper.main",
-            str(configuration)
+            str(configuration),
+            *([] if automatic else ["--manual"])
         ],
-        stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+        stdout=subprocess.PIPE, stderr=log, text=True,
         env={
             **os.environ,
             "SEMANTIC_SCHOLAR_TIMEOUT": str(timeout)
@@ -44,8 +47,10 @@ def site(directory: Path, queries: Sequence[str] = ('"Attention Is All You Need 
                 .strip()
             )
             if not address.startswith("http://127.0.0.1:"):
+                _ = process.communicate(timeout=5)
+                _ = log.seek(0)
                 raise RuntimeError(
-                    "Application failed to start: " + process.communicate(timeout=5)[1]
+                    "Application failed to start: " + log.read()
                 )
             yield address
         finally:

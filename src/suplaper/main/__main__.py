@@ -1,11 +1,13 @@
 import argparse
-from collections.abc import Sequence
 from contextlib import closing
+from collections.abc import Sequence
 from dataclasses import dataclass
-from datetime import timezone
+from datetime import time, timezone, tzinfo
 from pathlib import Path
 import os
 import sqlite3
+import sys
+from threading import Event, Lock, Thread
 from typing import override
 from urllib.request import build_opener
 from wsgiref.simple_server import make_server
@@ -24,12 +26,24 @@ from suplaper.paper.snapshot import Snapshot
 from suplaper.storage.sqlite import Sqlite
 from suplaper.storage.daily import Daily
 from suplaper.storage.edition import Edition
+from suplaper.storage.harvest import Harvest
+from suplaper.schedule.agenda import Agenda
+from suplaper.schedule.calendar import Calendar
+from suplaper.schedule.occurrence import Occurrence
+from suplaper.schedule.journal import Journal
 from suplaper.text.abstract import Abstract
 from suplaper.text.pdf import Pdf
 from suplaper.website.application import Application
 from suplaper.website.urlencoded import Urlencoded
 from suplaper.workflow.initial import Initial
 from suplaper.workflow.master import Master
+from suplaper.workflow import Workflow
+from suplaper.workflow.exclusive import Exclusive
+from suplaper.workflow.increment import Increment
+from suplaper.workflow.scheduled import Scheduled
+from suplaper.workflow.weekly import Weekly
+from suplaper.gui import Gui
+from suplaper.catalog import Catalog
 
 
 # The wire encoding of JSON article snapshots at the composition boundary.
@@ -76,89 +90,260 @@ def main() -> None:
     _ = parser.add_argument(
         "configuration", type=Path
     )
-    path: Path = parser.parse_args().configuration
+    _ = parser.add_argument(
+        "--manual", action="store_true", help="Disable automatic work (explicit offline/testing mode)"
+    )
+    arguments = parser.parse_args()
+    path: Path = arguments.configuration
     settings = Settings(
         path.read_text(encoding="utf-8"),
         path.resolve().parent
     )
+    validate(settings)
     serve(
+        settings, automatic=not arguments.manual
+    )
+
+
+def validate(settings: Settings) -> None:
+    _ = settings.queries(), settings.database(), settings.host(), settings.port(), settings.n()
+    _ = settings.weekday(), settings.time("weekly_time"), settings.time("daily_time"), settings.zone()
+
+
+def storage(database: sqlite3.Connection) -> Sqlite:
+    _ = database.execute("PRAGMA foreign_keys = ON")
+    return Sqlite(
+        database,
+        Json("utf-8"),
+        layout(),
+        System(timezone.utc)
+    )
+
+
+def gui(database: sqlite3.Connection) -> Gui:
+    return Html(
+        storage(database),
+        layout(),
+        Edition(
+            database,
+            layout()
+        )
+    )
+
+
+def catalog() -> Catalog:
+    return Scholar(
+        Endpoint(
+            build_opener(),
+            os.environ.get(
+                "SEMANTIC_SCHOLAR_API_KEY", ""
+            ),
+            timeout=float(
+                os.environ.get(
+                    "SEMANTIC_SCHOLAR_TIMEOUT", "40"
+                )
+            ),
+            pause=float(
+                os.environ.get(
+                    "SEMANTIC_SCHOLAR_PAUSE", "1"
+                )
+            )
+        ),
+        Json("utf-8")
+    )
+
+
+def selection(database: sqlite3.Connection, queries: Sequence[str]) -> Workflow:
+    return Initial(
+        catalog(),
+        Harvest(database),
+        queries,
+        System(timezone.utc)
+    )
+
+
+def master(database: sqlite3.Connection, settings: Settings) -> Workflow:
+    return analysis(
+        database,
         settings.database(),
         settings.queries(),
-        settings.host(),
-        settings.port(),
         n=settings.n()
     )
 
 
-def serve(path: Path, queries: Sequence[str], host: str, port: int, *, n: int) -> None:
+def analysis(database: sqlite3.Connection, path: Path, queries: Sequence[str], *, n: int) -> Workflow:
+    return Master(
+        selection(
+            database, queries
+        ),
+        storage(database),
+        Blank(
+            layout()
+        ),
+        gui(database),
+        n=n,
+        queue=Daily(
+            database,
+            Json("utf-8"),
+            System(timezone.utc)
+        ),
+        text=Abstract(
+            Pdf(
+                build_opener(),
+                path.with_suffix(".pdfs"),
+                timeout=40.0
+            )
+        )
+    )
+
+
+def weekly(database: sqlite3.Connection, settings: Settings) -> Workflow:
+    return replenishment(
+        database,
+        settings.queries(),
+        calendar(
+            (
+                settings.weekday(),
+            ),
+            settings.time("weekly_time"),
+            settings.zone()
+        )
+    )
+
+
+def calendar(weekdays: Sequence[int], instant: time, zone: tzinfo) -> Occurrence:
+    return Calendar(
+        weekdays, instant, zone,
+        System(timezone.utc)
+    )
+
+
+def replenishment(database: sqlite3.Connection, queries: Sequence[str], occurrence: Occurrence) -> Workflow:
+    return Weekly(
+        selection(
+            database, queries
+        ),
+        Increment(
+            catalog(),
+            Harvest(database),
+            queries,
+            System(timezone.utc)
+        ),
+        Harvest(database),
+        occurrence
+    )
+
+
+def background(settings: Settings, stop: Event, lock: Lock) -> None:
+    poll(
+        settings.database(),
+        settings, stop, lock
+    )
+
+
+def daily(database: sqlite3.Connection, settings: Settings) -> Workflow:
+    return portion(
+        master(
+            database, settings
+        ),
+        calendar(
+            tuple(
+                range(7)
+            ),
+            settings.time("daily_time"),
+            settings.zone()
+        ),
+        Agenda(database)
+    )
+
+
+def portion(origin: Workflow, occurrence: Occurrence, journal: Journal) -> Workflow:
+    return Scheduled(
+        origin, occurrence, journal, "daily"
+    )
+
+
+def poll(path: Path, settings: Settings, stop: Event, lock: Lock) -> None:
+    database = sqlite3.connect(path)
+    with closing(database):
+        workflows = (
+            weekly(
+                database, settings
+            ),
+            daily(
+                database, settings
+            )
+        )
+        while not stop.is_set():
+            for workflow in workflows:
+                if stop.is_set():
+                    break
+                attempt(
+                    workflow, lock
+                )
+                if not Harvest(database).collected():
+                    break
+            _ = stop.wait(60)
+
+
+def attempt(workflow: Workflow, lock: Lock) -> None:
+    try:
+        Exclusive(
+            workflow, lock
+        ).run()
+    except (OSError, ValueError, sqlite3.Error) as exception:
+        print(
+            f"Background work failed: {exception}", file=sys.stderr, flush=True
+        )
+
+
+def serve(settings: Settings, *, automatic: bool) -> None:
+    http(
+        settings.database(),
+        settings.host(),
+        settings.port(),
+        settings, automatic=automatic
+    )
+
+
+def http(path: Path, host: str, port: int, settings: Settings, *, automatic: bool) -> None:
     path.parent.mkdir(
         parents=True, exist_ok=True
     )
-    schema = layout()
-    documents = Json("utf-8")
+    lock = Lock()
+    stop = Event()
+    thread = Thread(target=lambda: background(settings, stop, lock))
     database = sqlite3.connect(path)
     with closing(database):
-        _ = database.execute("PRAGMA foreign_keys = ON")
-        storage = Sqlite(
-            database, documents, schema,
-            System(timezone.utc)
+        _ = (
+            database.execute("PRAGMA journal_mode = WAL")
+            .fetchone()
         )
-        storage.prepare()
-        gui = Html(
-            storage, schema,
-            Edition(
-                database, schema
-            )
-        )
-        workflow = Master(
-            Initial(
-                Scholar(
-                    Endpoint(
-                        build_opener(),
-                        os.environ.get(
-                            "SEMANTIC_SCHOLAR_API_KEY", ""
-                        ),
-                        timeout=float(
-                            os.environ.get(
-                                "SEMANTIC_SCHOLAR_TIMEOUT", "40"
-                            )
-                        ),
-                        pause=float(
-                            os.environ.get(
-                                "SEMANTIC_SCHOLAR_PAUSE", "1"
-                            )
-                        )
-                    ),
-                    documents
-                ),
-                storage, queries,
-                System(timezone.utc)
-            ),
-            storage,
-            Blank(schema),
-            gui,
-            n=n,
-            queue=Daily(
-                database, documents, System(timezone.utc)
-            ),
-            text=Abstract(
-                Pdf(
-                    build_opener(),
-                    path.with_suffix(".pdfs"), timeout=40.0
-                )
-            )
-        )
+        storage(database).prepare()
         with make_server(
-            host,
-            port,
+            host, port,
             Application(
-                workflow, gui, Urlencoded("utf-8")
+                Exclusive(
+                    master(
+                        database, settings
+                    ),
+                    lock
+                ),
+                gui(database),
+                Urlencoded("utf-8")
             )
         ) as server:
             print(
-                f"http://{host}:{server.server_port}", flush=True
+                f"http://{settings.host()}:{server.server_port}", flush=True
             )
-            server.serve_forever()
+            if automatic:
+                thread.start()
+            try:
+                server.serve_forever()
+            finally:
+                stop.set()
+                if automatic:
+                    thread.join()
 
 
 if __name__ == "__main__":

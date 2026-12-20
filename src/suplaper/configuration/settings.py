@@ -1,8 +1,10 @@
 from collections.abc import Sequence
 from dataclasses import dataclass
+from datetime import time
 from pathlib import Path
 import tomllib
 from typing import override
+from zoneinfo import ZoneInfo
 
 from suplaper.configuration import Configuration
 
@@ -47,6 +49,37 @@ class Settings(Configuration):
         if not isinstance(value, str) or not value.strip():
             raise ValueError("Configuration host must be a nonempty string")
         return value
+
+    @override
+    def weekday(self) -> int:
+        value: object = (
+            tomllib.loads(self.content)
+            .get("weekly_day")
+        )
+        days = ("mon", "tue", "wed", "thu", "fri", "sat", "sun")
+        if not isinstance(value, str) or value not in days:
+            raise ValueError("Configuration weekly_day must be mon..sun")
+        return days.index(value)
+
+    @override
+    def zone(self) -> ZoneInfo:
+        value: object = (
+            tomllib.loads(self.content)
+            .get("timezone")
+        )
+        if not isinstance(value, str) or not value:
+            raise ValueError("Configuration timezone must be an IANA zone")
+        return ZoneInfo(value)
+
+    @override
+    def time(self, name: str) -> time:
+        value: object = (
+            tomllib.loads(self.content)
+            .get(name)
+        )
+        if not isinstance(value, str) or len(value) != 5 or value[2] != ":":
+            raise ValueError(f"Configuration {name} must be HH:MM")
+        return time.fromisoformat(value)
 
     @override
     def port(self) -> int:

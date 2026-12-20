@@ -7,7 +7,7 @@ from typing import override
 from suplaper.catalog import Catalog
 from suplaper.clock import Clock
 from suplaper.paper import Paper
-from suplaper.storage import Storage
+from suplaper.storage.collection import Collection
 from suplaper.workflow import Workflow
 
 
@@ -15,7 +15,7 @@ from suplaper.workflow import Workflow
 @dataclass(frozen=True)
 class Initial(Workflow):
     catalog: Catalog
-    storage: Storage
+    storage: Collection
     queries: Sequence[str]
     clock: Clock
 
@@ -23,9 +23,11 @@ class Initial(Workflow):
     def run(self) -> None:
         if self.storage.collected():
             return
-        end = datetime.fromisoformat(
-            self.clock.now()
-        ).date()
+        boundary = self.clock.now()
+        end = (
+            datetime.fromisoformat(boundary)
+            .date()
+        )
         start = end.replace(
             year=end.year - 3,
             day=min(
@@ -46,5 +48,5 @@ class Initial(Workflow):
         self.storage.collect(
             sorted(
                 candidates.values(), key=lambda paper: paper.date(), reverse=True
-            )[:200]
+            )[:200], boundary=boundary
         )

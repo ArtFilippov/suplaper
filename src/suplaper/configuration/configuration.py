@@ -1,6 +1,8 @@
 from collections.abc import Sequence
 from pathlib import Path
+from datetime import time
 from typing import Protocol
+from zoneinfo import ZoneInfo
 
 
 # The minimal local deployment and scholarly query settings.
@@ -14,3 +16,9 @@ class Configuration(Protocol):
     def port(self) -> int: ...
 
     def n(self) -> int: ...
+
+    def weekday(self) -> int: ...
+
+    def time(self, name: str) -> time: ...
+
+    def zone(self) -> ZoneInfo: ...
