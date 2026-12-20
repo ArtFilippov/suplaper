@@ -295,7 +295,10 @@ uv run --locked --group dev python docs/verification/issue-11-docker-probe.py \
 
 При необходимости добавьте `--proxy`. Источник не подменяется; 429 завершает проверку
 ошибкой. [Авторский отчёт #11 и внешние блокеры](docs/verification/issue-11.md).
-Нужна свежая независимая приёмка; #11 остаётся открытой.
+[Свежая независимая приёмка #11](docs/verification/issue-11-independent.md): код принят
+для продолжения #12, общий verdict **BLOCKED**, issue **OPEN**. Новый search→GUI и
+failure/lifecycle controls подтверждены; успешный свежий metadata GET остаётся
+неподтверждённым из-за настоящего Semantic Scholar 429.
 
 Правило дублей первоначального сбора проверяется детерминированно:
 
