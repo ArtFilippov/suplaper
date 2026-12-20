@@ -1,5 +1,11 @@
 # Итоговое ревью сессии
 
+Актуализация после `7eb38a7`: пользователь согласовал детерминированную проверку
+dedup и настоящую HTTP-интеграцию без обязательного случайного live-overlap.
+#3 готова к отдельной свежей приёмке, но ещё не принята; issues не изменялись.
+[Новый критерий, локальные тесты и проверки](issue-3-acceptance-criteria.md).
+Ниже сохранены исходные команды и результаты reviewer; текущий статус обновлён.
+
 2026-12-20. Baseline `498d00726b7e3ada4bf1ae5d712c30e9b6ff1cb9`,
 проверенный HEAD `7f11155`. Исходное дерево чистое. Один свежий reviewer,
 без делегирования. Фокус — последние review fixes и остатки прежних findings,
@@ -18,7 +24,7 @@ body/comments/state всех #1–9, включая прежние ACCEPT. Issue
 | Initial finding | Resolution / остаточная цена |
 | --- | --- |
 | H1, P1: `HTTPException` из `Endpoint` убивал production poll | **RESOLVED**, `9a5cdd4`; `catalog/endpoint.py:32–42` переводит ошибки open/read, включая body HTTPError, в контекстный `ValueError` с cause. Он достигает `attempt()`; response закрывается. Независимая приёмка `ebdcdec`: 6/6 настоящих TCP fault-сценариев полного poll, тот же поток восстанавливается после штатных 60 s; отрицательный контроль воспроизвёл прежнюю смерть потока. [Отчёт](issue-7-transport-reacceptance.md), [raw](issue-7-poll-results.jsonl). Это локальная регрессия, не новый live Scholar. |
-| H2: нет reusable behavioral fakes для `Catalog` / `Search` | **RESIDUAL, nonblocking**. `CODING_STANDARDS.md:35` прямо требует fake рядом с интерфейсом. У `catalog/catalog.py:9–10`, `search.py:6–7` есть только production-реализации Scholar/Endpoint; TCP transport fixture не заменяет reusable контрактные fakes. Цена: нет общего локального способа задавать пересечения выдач, continuation и ошибку поздней страницы для клиентов этих контрактов. Основная HTTP-приёмка по #1 обязана использовать настоящий Scholar; её нельзя заменить fake и объявить live PASS. Дополнительные локальные contract checks не противоречат этому требованию. |
+| H2: нет reusable behavioral fakes для `Catalog` / `Search` | **PARTIAL, residual nonblocking**. Добавлен узкий `catalog/results.py`: `Results(Catalog)` задаёт выдачи разных фраз и фильтрует включительное окно дат. Он используется только в локальных проверках `Initial`, не в runtime-сборке или live HTTP. Остаток долга — reusable `Search` fake для continuation и ошибки поздней страницы; TCP transport fixture его не заменяет. Основная HTTP-приёмка по #1 остаётся с настоящим Scholar. |
 | H3: несколько поведений скрыты за `assertTrue(all(checks.values()))` | **RESIDUAL, nonblocking**. `AGENTS.md:40` и Testing Decisions #1 требуют одного поведения. `tests/suplaper/workflow/test_master.py:127–142,236–252`, `test_weekly.py:132–150` объединяют независимо ломающиеся контракты: edits/deletion, failures, quota/boundary, publication/finality, restart/UI. Единственный assert формально есть, но при провале теряются имена ложных checks и expected/actual. Это реальная цена диагностики, не finding по длине теста или числу условий. |
 
 ### Residual flags → предлагаемые отдельные issues
@@ -27,7 +33,7 @@ Issues здесь только предлагаются, не создаются
 
 | Flag | Suggested issue title / ограниченный следующий шаг |
 | --- | --- |
-| H2, документированное отклонение | **«Добавить reusable Catalog/Search fakes для дополнительных локальных contract checks»** — реалистичные страницы/диапазоны/ошибки; основная live HTTP-приёмка остаётся настоящей. |
+| H2, документированное отклонение | **«Добавить reusable Search fake для дополнительных локальных contract checks»** — страницы/continuation/ошибки; узкий `Results(Catalog)` уже добавлен, основная live HTTP-приёмка остаётся настоящей. |
 | H3, документированное отклонение | **«Разделить recovery/schedule megatests по наблюдаемым контрактам»** — общие fixtures, отдельное поведение и диагностичный завершающий assert; не размножать сетевые запросы ради каждого assert. |
 | S1, эвристический smell | **«Отвязать ML-схему от порядка колонок обзора»** — `layout/review.py:20`, `model/blank.py:18`, `model/echo.py:29` используют `[6:-1]`; перестановка UI меняет ML-ключи и валидатор одновременно. Выделить смысловой контракт полей анализа. Текущие 18 колонок корректны; это не доказанный runtime-дефект. |
 | S2, эвристический smell | **«Согласовать общий union/dedup для Initial и Increment»** — `workflow/initial.py:40–47`, `increment.py:35–43` повторяют объединение по paperId; изменение политики дублей нужно синхронизировать. При выделении общего поведения сохранить различие initial freshest200 и unlimited increment. Сейчас обе реализации согласованы. |
@@ -57,20 +63,21 @@ text/model пуст; `8901997..HEAD` для src/tests также пуст. Та�
 | Issues | State / основание |
 | --- | --- |
 | #2, #4, #5, #6, #7, #8 | **6 CLOSED**, независимая приёмка завершена. Evidence: [#2](issue-2.md), [#4](issue-4-acceptance.md), [#5](issue-5-independent.md), [#6](issue-6.md), [#7](issue-7-independent.md) + transport reacceptance, [#8](issue-8-independent.md) + [initial reacceptance](issue-8-reacceptance.md) + daily-quota reacceptance. |
-| #3 | **OPEN**: code ACCEPT; глобальные freshest200 из 842 настоящих кандидатов, Jan 1, отбор до записи, sparse2 и restart независимо аудированы. В global overlap=0. Последние 3 отдельные overlap-попытки: **0 успешных source requests, 3 × HTTP 429**, приложение POST 502; live dedup разных пересекающихся фраз не доказан. [Актуальный отчёт](issue-3-overlap-current.md), [журнал](issue-3-overlap-current.jsonl), commit `7f11155`. |
+| #3 | **OPEN, готова к свежей приёмке по согласованному критерию**. Прежний code ACCEPT; настоящие global freshest200 из 842, Jan 1, отбор до записи, sparse2 и restart независимо аудированы. Добавлены детерминированные union/dedup и global200-before-limit с настоящей SQLite и запрещающими триггерами. Случайный live-overlap не требуется. [Актуальный подход и evidence](issue-3-acceptance-criteria.md). Исторические 3 × 429 / POST 502 и [журнал](issue-3-overlap-current.jsonl) остаются неуспешными попытками; новый ACCEPT не заявлен. |
 | #9 | **OPEN**: code/config/contracts и полный WSL HTTP live ACCEPT (`bced5f6`), **Docker runtime BLOCKED**. `compose config` exit 0 — только статическая проверка; build/up exit 1 из-за отсутствующего `dockerDesktopLinuxEngine`. Не приняты image/container HTTP, volume/recreate и restart policy. [Отчёт](issue-9.md). |
 
 Итого **6 closed / 2 open среди #2–9**. #1 остаётся открытой родительской
 спецификацией; #10–12 не входят в этот счётчик или текущую приёмку монолита.
-Предлагаемые шаги — дополнить live overlap в существующей #3 и выполнить
-Docker runtime acceptance в существующей #9, когда внешние зависимости доступны.
+Предлагаемые шаги — отдельный свежий review #3 по согласованному критерию и
+Docker runtime acceptance в существующей #9, когда внешняя зависимость доступна.
 
 Последняя Docker-попытка из входного handoff: `docker.exe desktop start` →
 already running; `docker.exe desktop restart` → timeout 120 s;
 `docker.exe version` → отсутствует `dockerDesktopLinuxEngine`.
 Это переданное наблюдение, не новый запуск reviewer. Docker здесь повторно не запускался.
 Непустой live continuation token в свежей #3-сессии не наблюдался; новый успех
-пагинации не заявляется. Это не добавляет нового блокера сверх принятого overlap gap.
+пагинации не заявляется. Это не вводит нового блокера #3; согласованный критерий
+описан в актуальном отчёте выше.
 
 ## Scope, commits и checks
 
@@ -114,5 +121,6 @@ Git read/diff/tracker-команды выше завершились exit 0; `gi
 
 **Счётчики:** Standards initial 3 → 1 resolved / 2 residual nonblocking,
 плюс 2 эвристических smells; Spec initial 2 → 2 resolved / 0 открытых code findings,
-но 2 внешних acceptance blockers (#3, #9). Наиболее существенное в Standards —
-тестовый долг H2/H3; в Spec — недостающие live-overlap и Docker runtime evidence.
+но окончательная приёмка двух issues остаётся открытой: #3 ждёт отдельного свежего
+review, #9 — Docker runtime evidence. Внешний acceptance blocker остался один (#9).
+Наиболее существенное в Standards — остаточный тестовый долг H2/H3.
