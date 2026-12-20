@@ -33,7 +33,7 @@ def expectation(directory: Path, queries: Sequence[str]) -> None:
     ) as database, database:
         _ = database.execute("CREATE TABLE expected (paper_id TEXT PRIMARY KEY, metadata TEXT NOT NULL)")
         bounds = (
-            database.execute("SELECT date('now', '-3 years'), date('now')")
+            database.execute("SELECT min(date('now', '-3 years'), date('now', 'start of month', '-35 months', '-1 day')), date('now')")
             .fetchone()
         )
         for query in queries:

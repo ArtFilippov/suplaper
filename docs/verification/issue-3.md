@@ -48,6 +48,24 @@ git diff --check
 - Quard: exit 0, `PASSED: 0 diagnostics`.
 - `git diff --check`: exit 0.
 
+После первого коммита последовательная проверка обнаружила отличие SQLite при вычитании
+трёх лет из 29 февраля: обычный `date(..., '-3 years')` выбирает 1 марта. SQL-эталон
+исправлен ограничением результата последним днём целевого месяца, без новых требований
+к версии SQLite. Производственное окно уже использовало 28 февраля.
+
+Дополнительная команда проверки настоящего SQLite:
+
+```bash
+uv run --locked --group dev python -c 'from contextlib import closing; import sqlite3
+with closing(sqlite3.connect(":memory:")) as database:
+    rows = database.execute("WITH dates(value) AS (VALUES ('\''2024-02-29'\''), ('\''2026-12-20'\''), ('\''2026-03-31'\'')) SELECT value, min(date(value, '\''-3 years'\''), date(value, '\''start of month'\'', '\''-35 months'\'', '\''-1 day'\'')) FROM dates").fetchall()
+    print(rows)
+    assert rows == [("2024-02-29", "2021-02-28"), ("2026-12-20", "2023-12-20"), ("2026-03-31", "2023-03-31")], "SQLite reference window did not clamp the calendar boundary"'
+```
+
+Exit 0. Все три границы совпали с указанными литералами. В этой отдельной проверке
+SQL-функций используется настоящая in-memory SQLite; HTTP-сценарии используют файлы SQLite.
+
 ### Полный live-набор
 
 ```bash
