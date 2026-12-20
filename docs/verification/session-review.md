@@ -1,10 +1,11 @@
 # Итоговое ревью сессии
 
-Актуализация на `d65865a`, 2026-12-20: **#3 ACCEPT, можно закрыть** по согласованному
+Актуализация, 2026-12-20: **#3 CLOSED после ACCEPT** на `d65865a` по согласованному
 критерию без обязательного случайного live-overlap. Свежий независимый reviewer
 подтвердил 4/4 targeted tests, 5/5 мутаций собственным AST-harness и SQL-masking control;
 прежние настоящие global-6/sparse2 проверены read-only. [Финальная приёмка](issue-3-final-acceptance.md),
-[согласованный критерий](issue-3-acceptance-criteria.md). GitHub issues не изменялись.
+[согласованный критерий](issue-3-acceptance-criteria.md). Во время review GitHub issues не изменялись;
+после него основной агент [закрыл #3](https://github.com/ArtFilippov/suplaper/issues/3#issuecomment-7887653750).
 Оставшаяся приёмка этапа — Docker runtime #9.
 Ниже сохранены исходные команды и результаты reviewer; текущий статус обновлён.
 
@@ -66,12 +67,12 @@ mutation controls приведены в финальном отчёте #3.
 | Issues | State / основание |
 | --- | --- |
 | #2, #4, #5, #6, #7, #8 | **6 CLOSED**, независимая приёмка завершена. Evidence: [#2](issue-2.md), [#4](issue-4-acceptance.md), [#5](issue-5-independent.md), [#6](issue-6.md), [#7](issue-7-independent.md) + transport reacceptance, [#8](issue-8-independent.md) + [initial reacceptance](issue-8-reacceptance.md) + daily-quota reacceptance. |
-| #3 | **OPEN в GitHub; независимая приёмка ACCEPT, можно закрыть**. [Финальный отчёт](issue-3-final-acceptance.md): 4/4 targeted tests, независимо воспроизведённые 5/5 мутаций, защита от SQL-masking; настоящие global freshest200 из 842, Jan 1, отбор до записи, sparse2 и restart заново аудированы. Детерминированные union/dedup и global200-before-limit дополняют настоящий HTTP. Случайный live-overlap не требуется. Исторические 3 × 429 / POST 502 и [журнал](issue-3-overlap-current.jsonl) остаются неуспешными попытками. |
+| #3 | **CLOSED в GitHub; независимая приёмка ACCEPT**. [Финальный отчёт](issue-3-final-acceptance.md): 4/4 targeted tests, независимо воспроизведённые 5/5 мутаций, защита от SQL-masking; настоящие global freshest200 из 842, Jan 1, отбор до записи, sparse2 и restart заново аудированы. Детерминированные union/dedup и global200-before-limit дополняют настоящий HTTP. Случайный live-overlap не требуется. Исторические 3 × 429 / POST 502 и [журнал](issue-3-overlap-current.jsonl) остаются неуспешными попытками. |
 | #9 | **OPEN**: code/config/contracts и полный WSL HTTP live ACCEPT (`bced5f6`), **Docker runtime BLOCKED**. `compose config` exit 0 — только статическая проверка; build/up exit 1 из-за отсутствующего `dockerDesktopLinuxEngine`. Не приняты image/container HTTP, volume/recreate и restart policy. [Отчёт](issue-9.md). |
 
-Итого **6 closed / 2 open среди #2–9**. #1 остаётся открытой родительской
+Итого **7 closed / 1 open среди #2–9**. #1 остаётся открытой родительской
 спецификацией; #10–12 не входят в этот счётчик или текущую приёмку монолита.
-По evidence приняты 7 из 8 issues этапа: #3 можно закрыть основному агенту;
+По evidence приняты и закрыты 7 из 8 issues этапа;
 остаётся Docker runtime acceptance в существующей #9, когда зависимость доступна.
 
 Последняя Docker-попытка из входного handoff: `docker.exe desktop start` →

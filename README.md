@@ -250,8 +250,9 @@ uv run --locked --group dev python -m unittest tests.suplaper.workflow.test_init
 Файлы и SQLite настоящие; триггеры запрещают даже попытку повторной вставки и запись
 201-й статьи. Она дополняет HTTP-интеграцию с настоящим Semantic Scholar. Случайное
 пересечение живых выдач не является условием приёмки #3. Свежая независимая
-[приёмка #3 — ACCEPT](docs/verification/issue-3-final-acceptance.md): можно закрыть.
-Issue пока открыта; Docker runtime-приёмка #9 остаётся незавершённой.
+[приёмка #3 — ACCEPT](docs/verification/issue-3-final-acceptance.md);
+[#3 CLOSED](https://github.com/ArtFilippov/suplaper/issues/3#issuecomment-7887653750).
+Итог этапа #2–9: **7 closed / 1 open** — #9, Docker runtime BLOCKED.
 
 Редактирование и удаление на двух настоящих статьях одним поисковым запросом;
 последующие открытия, обработка и два перезапуска используют ту же SQLite без нового поиска:
