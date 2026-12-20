@@ -249,9 +249,9 @@ uv run --locked --group dev python -m unittest tests.suplaper.workflow.test_init
 выдачами разных фраз: объединение по `paperId` и глобальные freshest200 **после dedup**.
 Файлы и SQLite настоящие; триггеры запрещают даже попытку повторной вставки и запись
 201-й статьи. Она дополняет HTTP-интеграцию с настоящим Semantic Scholar. Случайное
-пересечение живых выдач не является условием приёмки #3. По согласованному критерию
-#3 [готова к отдельной свежей приёмке](docs/verification/issue-3-acceptance-criteria.md),
-но ещё не объявлена принятой.
+пересечение живых выдач не является условием приёмки #3. Свежая независимая
+[приёмка #3 — ACCEPT](docs/verification/issue-3-final-acceptance.md): можно закрыть.
+Issue пока открыта; Docker runtime-приёмка #9 остаётся незавершённой.
 
 Редактирование и удаление на двух настоящих статьях одним поисковым запросом;
 последующие открытия, обработка и два перезапуска используют ту же SQLite без нового поиска:
@@ -363,5 +363,5 @@ PDF-сокет; после убийства процесса проверяет 
 
 Фактические результаты проверок: [issue #9](docs/verification/issue-9.md),
 [issue #8](docs/verification/issue-8.md), [issue #7](docs/verification/issue-7.md),
-[issue #6](docs/verification/issue-6.md), [issue #5](docs/verification/issue-5.md), [issue #4](docs/verification/issue-4.md), [issue #3 — актуальный критерий и evidence](docs/verification/issue-3-acceptance-criteria.md),
+[issue #6](docs/verification/issue-6.md), [issue #5](docs/verification/issue-5.md), [issue #4](docs/verification/issue-4.md), [issue #3 — финальная приёмка](docs/verification/issue-3-final-acceptance.md),
 ранее — [issue #2](docs/verification/issue-2.md).

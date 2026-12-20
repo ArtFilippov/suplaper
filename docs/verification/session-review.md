@@ -1,9 +1,11 @@
 # Итоговое ревью сессии
 
-Актуализация после `7eb38a7`: пользователь согласовал детерминированную проверку
-dedup и настоящую HTTP-интеграцию без обязательного случайного live-overlap.
-#3 готова к отдельной свежей приёмке, но ещё не принята; issues не изменялись.
-[Новый критерий, локальные тесты и проверки](issue-3-acceptance-criteria.md).
+Актуализация на `d65865a`, 2026-12-20: **#3 ACCEPT, можно закрыть** по согласованному
+критерию без обязательного случайного live-overlap. Свежий независимый reviewer
+подтвердил 4/4 targeted tests, 5/5 мутаций собственным AST-harness и SQL-masking control;
+прежние настоящие global-6/sparse2 проверены read-only. [Финальная приёмка](issue-3-final-acceptance.md),
+[согласованный критерий](issue-3-acceptance-criteria.md). GitHub issues не изменялись.
+Оставшаяся приёмка этапа — Docker runtime #9.
 Ниже сохранены исходные команды и результаты reviewer; текущий статус обновлён.
 
 2026-12-20. Baseline `498d00726b7e3ada4bf1ae5d712c30e9b6ff1cb9`,
@@ -53,23 +55,24 @@ S1/S2 — judgement calls, не hard violations. Широкая перестро
 
 Перепроверены актуальные Endpoint/attempt/poll, Portion/Queue/Daily,
 Scheduled/Plan/Lease, wiring manual/automatic и потребление в Master.
-Diff `ebdcdec..HEAD` для Master, catalog, initial/harvest, GUI/website,
-text/model пуст; `8901997..HEAD` для src/tests также пуст. Таким образом,
-последний полный offline gate и независимые узкие доказательства применимы.
-Новых code concerns, требующих targeted tests, не найдено.
+На момент исходного review (`7f11155`) diff `ebdcdec..HEAD` для Master, catalog,
+initial/harvest, GUI/website, text/model был пуст; `8901997..HEAD` для src/tests тоже.
+Поздний `d65865a` добавил только `Results(Catalog)` и локальные тесты, не меняя runtime-путь.
+Последний полный offline gate применим к прежней сборке; свежие targeted tests и
+mutation controls приведены в финальном отчёте #3.
 
 ### Состояние этапа #2–9 по GitHub и evidence
 
 | Issues | State / основание |
 | --- | --- |
 | #2, #4, #5, #6, #7, #8 | **6 CLOSED**, независимая приёмка завершена. Evidence: [#2](issue-2.md), [#4](issue-4-acceptance.md), [#5](issue-5-independent.md), [#6](issue-6.md), [#7](issue-7-independent.md) + transport reacceptance, [#8](issue-8-independent.md) + [initial reacceptance](issue-8-reacceptance.md) + daily-quota reacceptance. |
-| #3 | **OPEN, готова к свежей приёмке по согласованному критерию**. Прежний code ACCEPT; настоящие global freshest200 из 842, Jan 1, отбор до записи, sparse2 и restart независимо аудированы. Добавлены детерминированные union/dedup и global200-before-limit с настоящей SQLite и запрещающими триггерами. Случайный live-overlap не требуется. [Актуальный подход и evidence](issue-3-acceptance-criteria.md). Исторические 3 × 429 / POST 502 и [журнал](issue-3-overlap-current.jsonl) остаются неуспешными попытками; новый ACCEPT не заявлен. |
+| #3 | **OPEN в GitHub; независимая приёмка ACCEPT, можно закрыть**. [Финальный отчёт](issue-3-final-acceptance.md): 4/4 targeted tests, независимо воспроизведённые 5/5 мутаций, защита от SQL-masking; настоящие global freshest200 из 842, Jan 1, отбор до записи, sparse2 и restart заново аудированы. Детерминированные union/dedup и global200-before-limit дополняют настоящий HTTP. Случайный live-overlap не требуется. Исторические 3 × 429 / POST 502 и [журнал](issue-3-overlap-current.jsonl) остаются неуспешными попытками. |
 | #9 | **OPEN**: code/config/contracts и полный WSL HTTP live ACCEPT (`bced5f6`), **Docker runtime BLOCKED**. `compose config` exit 0 — только статическая проверка; build/up exit 1 из-за отсутствующего `dockerDesktopLinuxEngine`. Не приняты image/container HTTP, volume/recreate и restart policy. [Отчёт](issue-9.md). |
 
 Итого **6 closed / 2 open среди #2–9**. #1 остаётся открытой родительской
 спецификацией; #10–12 не входят в этот счётчик или текущую приёмку монолита.
-Предлагаемые шаги — отдельный свежий review #3 по согласованному критерию и
-Docker runtime acceptance в существующей #9, когда внешняя зависимость доступна.
+По evidence приняты 7 из 8 issues этапа: #3 можно закрыть основному агенту;
+остаётся Docker runtime acceptance в существующей #9, когда зависимость доступна.
 
 Последняя Docker-попытка из входного handoff: `docker.exe desktop start` →
 already running; `docker.exe desktop restart` → timeout 120 s;
@@ -121,6 +124,6 @@ Git read/diff/tracker-команды выше завершились exit 0; `gi
 
 **Счётчики:** Standards initial 3 → 1 resolved / 2 residual nonblocking,
 плюс 2 эвристических smells; Spec initial 2 → 2 resolved / 0 открытых code findings,
-но окончательная приёмка двух issues остаётся открытой: #3 ждёт отдельного свежего
-review, #9 — Docker runtime evidence. Внешний acceptance blocker остался один (#9).
+с учётом свежей приёмки #3 открытым остаётся Docker runtime evidence #9.
+Внешний acceptance blocker остался один (#9).
 Наиболее существенное в Standards — остаточный тестовый долг H2/H3.
