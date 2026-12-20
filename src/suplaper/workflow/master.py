@@ -23,13 +23,20 @@ class Master(Workflow):
     @override
     def run(self) -> None:
         self.collection.run()
+        # Each article is a worker boundary; failure recording itself must propagate.
         for paper in self.storage.papers():
             if self.storage.ready(
                 paper.identity()
             ):
-                self.gui.publish(
-                    paper.identity()
-                )
+                try:
+                    self.gui.publish(
+                        paper.identity()
+                    )
+                except Exception as exception:
+                    self.storage.fail(
+                        paper.identity(),
+                        str(exception)
+                    )
         for paper in self.queue.pending(self.n):
             identity = paper.identity()
             try:
@@ -41,10 +48,9 @@ class Master(Workflow):
                     identity,
                     self.model.analysis(text)
                 )
-            except (OSError, ValueError) as exception:
+                self.gui.publish(identity)
+            except Exception as exception:
                 self.storage.fail(
                     identity,
                     str(exception)
                 )
-                continue
-            self.gui.publish(identity)
