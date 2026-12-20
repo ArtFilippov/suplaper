@@ -37,8 +37,12 @@ Protocol — источник истины для сигнатур. `workflow/ma
 - `Collection.collected() -> bool`, `boundary() -> str`,
   `collect(papers: Sequence[Paper], *, boundary: str) -> None`: подборка и UTC-граница
   успешного сбора фиксируются атомарно; пустая успешная подборка тоже завершена.
-- `Queue.pending(n: int) -> Sequence[Paper]`: до n свежих и до n исторических,
+- `Queue.pending(n: int) -> Iterable[Paper]`: до n свежих и до n исторических,
   без переноса квоты, только без готового анализа; даты/цитирования определяют порядок.
+  Потребитель завершает каждую статью до следующего шага и исчерпывает итерацию.
+  Для automatic daily `Portion` сохраняет состав слота до обработки, а `Lease`
+  исключает одновременные claims; restart не добирает новую порцию того же слота.
+  Ручной `/cycle` использует самостоятельную выборку `Daily`.
 - `Model.analysis(text: str) -> Mapping[str, object]`: весь текст одним аргументом,
   один результат. После проверки это ровно 11 строк: `relevance`, `affiliations`,
   `code`, `advantages`, `disadvantages`, `datasets`, `results`, `resources`, `input`,
