@@ -1,9 +1,10 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import override
 
 from suplaper.gui import Gui
 from suplaper.model import Model
 from suplaper.storage import Storage
+from suplaper.text import Text
 from suplaper.workflow import Workflow
 
 
@@ -14,6 +15,7 @@ class Master(Workflow):
     storage: Storage
     model: Model
     gui: Gui
+    text: Text = field(kw_only=True)
 
     @override
     def run(self) -> None:
@@ -21,11 +23,19 @@ class Master(Workflow):
         for paper in self.storage.papers():
             identity = paper.identity()
             if not self.storage.ready(identity):
-                text = paper.text()
-                if not text.strip():
+                try:
+                    text = self.text.content(paper)
+                    self.storage.retain(
+                        identity, text
+                    )
+                    self.storage.complete(
+                        identity,
+                        self.model.analysis(text)
+                    )
+                except (OSError, ValueError) as exception:
+                    self.storage.fail(
+                        identity,
+                        str(exception)
+                    )
                     continue
-                self.storage.complete(
-                    identity,
-                    self.model.analysis(text)
-                )
             self.gui.publish(identity)

@@ -22,6 +22,8 @@ from suplaper.model.blank import Blank
 from suplaper.paper import Paper
 from suplaper.paper.snapshot import Snapshot
 from suplaper.storage.sqlite import Sqlite
+from suplaper.text.abstract import Abstract
+from suplaper.text.pdf import Pdf
 from suplaper.website.application import Application
 from suplaper.workflow.initial import Initial
 from suplaper.workflow.master import Master
@@ -127,7 +129,13 @@ def serve(path: Path, queries: Sequence[str], host: str, port: int) -> None:
             ),
             storage,
             Blank(schema),
-            gui
+            gui,
+            text=Abstract(
+                Pdf(
+                    build_opener(),
+                    path.with_suffix(".pdfs"), timeout=40.0
+                )
+            )
         )
         with make_server(
             host,

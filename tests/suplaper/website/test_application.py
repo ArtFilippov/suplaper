@@ -185,7 +185,7 @@ class TestApplication(TestCase):
                     )
                 ) as database:
                     counts = (
-                        database.execute("SELECT count(*), count(DISTINCT json_extract(metadata, '$.paperId')), count(*) FILTER (WHERE abstract != '') FROM papers")
+                        database.execute("SELECT count(*), count(DISTINCT json_extract(metadata, '$.paperId')), (SELECT count(*) FROM texts) FROM papers")
                         .fetchone()
                     )
         self.assertTrue(

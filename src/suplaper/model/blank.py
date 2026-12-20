@@ -14,5 +14,5 @@ class Blank(Model):
     @override
     def analysis(self, text: str) -> Mapping[str, object]:
         if not text.strip():
-            raise ValueError("Article has no available abstract to analyse")
+            raise ValueError("Article has no available text to analyse")
         return {name: "" for name in list(self.layout.columns())[6:-1]}

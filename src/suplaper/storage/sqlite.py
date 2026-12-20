@@ -41,6 +41,15 @@ class Sqlite(Storage):
                     singleton INTEGER PRIMARY KEY CHECK (singleton = 1),
                     completed TEXT NOT NULL
                 );
+                CREATE TABLE IF NOT EXISTS texts (
+                    paper_id TEXT PRIMARY KEY REFERENCES papers(paper_id),
+                    content TEXT NOT NULL
+                );
+                CREATE TABLE IF NOT EXISTS failures (
+                    paper_id TEXT NOT NULL REFERENCES papers(paper_id),
+                    occurred TEXT NOT NULL,
+                    reason TEXT NOT NULL
+                );
             """)
 
     @override
@@ -148,3 +157,23 @@ class Sqlite(Storage):
     def rows(self) -> Sequence[Mapping[str, str]]:
         with self.database as database:
             return [json.loads(row[0]) for row in database.execute("SELECT content FROM rows ORDER BY added DESC, rowid DESC")]
+
+    @override
+    def retain(self, identity: str, text: str) -> None:
+        with self.database as database:
+            _ = database.execute(
+                "INSERT INTO texts VALUES (?, ?) ON CONFLICT(paper_id) DO UPDATE SET content = excluded.content",
+                (identity, text)
+            )
+
+    @override
+    def fail(self, identity: str, reason: str) -> None:
+        with self.database as database:
+            _ = database.execute(
+                "INSERT INTO failures VALUES (?, ?, ?)",
+                (
+                    identity,
+                    self.clock.now(),
+                    reason
+                )
+            )
