@@ -1,0 +1,28 @@
+services:
+  monolith:
+    build: .
+    image: suplaper-monolith:local
+    restart: unless-stopped
+    stop_grace_period: 5m
+    ports:
+      - "127.0.0.1:${SUPLAPER_PORT:-8000}:8000"
+    environment:
+      SEMANTIC_SCHOLAR_API_KEY: ${SEMANTIC_SCHOLAR_API_KEY:-}
+      SEMANTIC_SCHOLAR_PAUSE: ${SEMANTIC_SCHOLAR_PAUSE:-60}
+      SEMANTIC_SCHOLAR_TIMEOUT: ${SEMANTIC_SCHOLAR_TIMEOUT:-40}
+    volumes:
+      - type: bind
+        source: ${SUPLAPER_CONFIG:-./config.toml}
+        target: /config/config.toml
+        read_only: true
+        bind:
+          create_host_path: false
+      - data:/data
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+volumes:
+  data:

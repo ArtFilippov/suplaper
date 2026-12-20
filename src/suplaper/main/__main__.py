@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from datetime import time, timezone, tzinfo
 from pathlib import Path
 import os
+import signal
 import sqlite3
 import sys
 from threading import Event, Lock, Thread
@@ -100,9 +101,15 @@ def main() -> None:
         path.resolve().parent
     )
     validate(settings)
-    serve(
-        settings, automatic=not arguments.manual
+    _ = signal.signal(
+        signal.SIGTERM, signal.default_int_handler
     )
+    try:
+        serve(
+            settings, automatic=not arguments.manual
+        )
+    except KeyboardInterrupt:
+        pass
 
 
 def validate(settings: Settings) -> None:

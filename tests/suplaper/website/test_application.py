@@ -7,18 +7,126 @@ from contextlib import closing
 import sqlite3
 from urllib.parse import urlencode
 from tempfile import TemporaryDirectory
+from threading import Event, Timer
 from unittest import TestCase
 from uuid import uuid4
 
 from .http_utils import cycle, failure, page, require, site
-from .daily_utils import backlog, identities
+from .daily_utils import backlog, identities, persisted
 from .initial_utils import dates, expectation, restriction
-from .preparation_utils import echo, processing, seed
+from .monolith_utils import extraction, files
+from .preparation_utils import document, echo, processing, seed
 from .review_utils import finality, form, invariants, status, submission, values
+from .schedule_utils import completion, held, rewind, snapshot
 
 
 # The overview observed through a real local HTTP connection.
 class TestApplication(TestCase):
+    def test_live_automatic_monolith_preserves_pdf_edits_and_deletion(self) -> None:
+        require()
+        queries = (os.environ.get(
+            "SUPLAPER_MONOLITH_QUERY",
+            '"Leveraging large language models for rare disease named entity recognition" | "Attention Is All You Need for KV Cache in Diffusion LLMs"'
+        ),
+        )
+        expected = {name: name + ': Монолит <>&"\n+%' for name in values("")}
+        with TemporaryDirectory() as directory:
+            path = Path(directory)
+            with site(
+                path, queries, automatic=True
+            ) as address:
+                initial = completion(path)
+                published = identities(
+                    page(address)
+                )
+                if len(published) < 2:
+                    raise RuntimeError("Live automatic collection did not publish two articles")
+                blank = all(form(address, identity) == values("") for identity in published)
+                durable = persisted(
+                    path, published
+                )
+                extracted = extraction(path)
+                original = invariants(path)
+                documents = files(path)
+                _ = submission(
+                    address,
+                    "/save?" + urlencode({"paperId": published[-1]}),
+                    expected
+                )
+            finality(path)
+            with site(
+                path, queries, automatic=True
+            ) as address:
+                _ = completion(path)
+                edited = form(
+                    address, published[-1]
+                )
+                _ = submission(
+                    address,
+                    "/delete?" + urlencode({"paperId": published[0]}),
+                    {}
+                )
+            with site(
+                path, queries, automatic=True
+            ) as address:
+                _ = completion(path)
+                visible = identities(
+                    cycle(address)
+                )
+                retained = invariants(path)
+                restored = form(
+                    address, published[-1]
+                )
+                final = snapshot(path)
+                unchanged = files(path) == documents
+            print(
+                f"Live monolith: initial={initial}; PDF characters={extracted}; final={final}; visible={visible}; two automatic restarts", flush=True
+            )
+        self.assertTrue(
+            blank and durable and bool(extracted) and edited == restored == expected and retained == original and visible == published[1:] and initial == final and unchanged,
+            "The automatic real-source monolith lost full PDF text, blank analysis, edits, deletion, schedule or durable data across restarts"
+        )
+
+    def test_termination_finishes_current_portion_before_restart(self) -> None:
+        started = Event()
+        release = Event()
+        with TemporaryDirectory() as directory, held(
+            started, release, document(("Deployment shutdown text",))
+        ) as url:
+            path = Path(directory)
+            with site(path):
+                seed(
+                    path, pdf=url, abstract=""
+                )
+                rewind(
+                    path,
+                    datetime.now(timezone.utc)
+                    .isoformat()
+                )
+            with site(
+                path, automatic=True
+            ) as address:
+                if not started.wait(10):
+                    raise RuntimeError("Automatic processing did not reach the PDF socket")
+                available = "<table>" in page(address)
+                timer = Timer(
+                    1, release.set
+                )
+                timer.start()
+            timer.join(timeout=5)
+            with site(path) as address:
+                restored = identities(
+                    page(address)
+                )
+        self.assertEqual(
+            (available, restored),
+            (
+                True,
+                ["article"]
+            ),
+            "SIGTERM interrupted the current daily portion or lost its publication after restart"
+        )
+
     def test_incomplete_fresh_portion_does_not_enlarge_history(self) -> None:
         today = (
             datetime.now(timezone.utc)

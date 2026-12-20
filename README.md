@@ -3,6 +3,9 @@
 Локальный монолит: настоящий Semantic Scholar → SQLite → ML-заглушка → серверный HTML.
 Нужны Python 3.13+, [uv](https://docs.astral.sh/uv/) и доступ к Semantic Scholar.
 
+**Docker/VDS:** [один образ и Compose, конфигурация, данные, reboot и SSH-туннель](docs/deployment.md).
+**Архитектура:** [зафиксированные Python-контракты монолита](docs/contracts.md).
+
 ## Запуск
 
 1. Выполните `uv sync --locked --group dev`.
@@ -20,7 +23,7 @@
 Приложение само создаёт каталог, SQLite и таблицы до открытия HTTP-сокета.
 Путь базы отсчитывается от конфигурационного файла. `port = 0` выбирает свободный порт;
 фактический адрес печатается в stdout. Остановка — Ctrl+C.
-При остановке приложение дожидается текущей фоновой операции.
+При Ctrl+C или SIGTERM приложение дожидается текущей фоновой операции.
 
 ## Автоматическая работа
 
@@ -180,7 +183,7 @@ SELECT paper_id, length(content) FROM texts;
 строки и не возвращает скрытые. Сортировка остаётся по первоначальному `rows.added DESC`.
 При запуске со старой базой новая таблица создаётся автоматически без переноса данных.
 
-Контейнерный и распределённый запуск относятся к последующим этапам.
+Контейнерный монолит описан в [руководстве развёртывания](docs/deployment.md).
 
 ## Компоненты
 
@@ -342,6 +345,7 @@ SUPLAPER_LIVE=1 SEMANTIC_SCHOLAR_PAUSE=60 \
 PDF-сокет; после убийства процесса проверяет продолжение незавершённого суточного слота,
 сохранность текста, результатов, ошибок, правок и удаления. Он не обращается к Semantic Scholar.
 
-Фактические результаты проверок: [issue #8](docs/verification/issue-8.md), [issue #7](docs/verification/issue-7.md),
+Фактические результаты проверок: [issue #9](docs/verification/issue-9.md),
+[issue #8](docs/verification/issue-8.md), [issue #7](docs/verification/issue-7.md),
 [issue #6](docs/verification/issue-6.md), [issue #5](docs/verification/issue-5.md), [issue #4](docs/verification/issue-4.md), [issue #3](docs/verification/issue-3.md),
 ранее — [issue #2](docs/verification/issue-2.md).

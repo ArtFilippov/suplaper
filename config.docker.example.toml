@@ -1,0 +1,12 @@
+# Search syntax matches config.example.toml; use narrow queries while verifying live API.
+queries = ['"diffusion language models"', '"diffusion LLMs"']
+# Keep SQLite, WAL/SHM and PDFs together in the persistent Compose volume.
+database = "/data/overview.sqlite3"
+# Inside the container; Compose publishes only on the host's loopback interface.
+host = "0.0.0.0"
+port = 8000
+n = 5
+weekly_day = "mon"
+weekly_time = "03:00"
+daily_time = "04:00"
+timezone = "Europe/Moscow"
