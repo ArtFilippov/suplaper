@@ -1,4 +1,5 @@
 import os
+from datetime import datetime, timedelta, timezone
 from html import unescape
 from pathlib import Path
 import re
@@ -10,6 +11,7 @@ from unittest import TestCase
 from uuid import uuid4
 
 from .http_utils import cycle, failure, page, require, site
+from .daily_utils import backlog, identities
 from .initial_utils import dates, expectation, restriction
 from .preparation_utils import echo, processing, seed
 from .review_utils import finality, form, invariants, status, submission, values
@@ -17,6 +19,102 @@ from .review_utils import finality, form, invariants, status, submission, values
 
 # The overview observed through a real local HTTP connection.
 class TestApplication(TestCase):
+    def test_incomplete_fresh_portion_does_not_enlarge_history(self) -> None:
+        today = (
+            datetime.now(timezone.utc)
+            .date()
+        )
+        with TemporaryDirectory() as directory:
+            path = Path(directory)
+            with site(
+                path, n=2
+            ) as address:
+                backlog(
+                    path,
+                    (
+                        (
+                            "fresh",
+                            today.isoformat(),
+                            0
+                        ),
+                        (
+                            "older-first", "2020", 3
+                        ),
+                        (
+                            "older-second", "2021", 2
+                        ),
+                        (
+                            "older-waiting", "2022", 1
+                        )
+                    )
+                )
+                published = identities(
+                    cycle(address)
+                )
+        self.assertEqual(
+            published, ["fresh", "older-first", "older-second"],
+            "An incomplete fresh portion transferred its unused quota to historical articles"
+        )
+
+    def test_incomplete_history_does_not_enlarge_fresh_portion(self) -> None:
+        today = (
+            datetime.now(timezone.utc)
+            .date()
+        )
+        days = {index: (today - timedelta(days=index)).isoformat() for index in range(3)}
+        with TemporaryDirectory() as directory:
+            path = Path(directory)
+            with site(
+                path, n=2
+            ) as address:
+                backlog(
+                    path,
+                    [
+                        ["fresh-first", days[0], 0],
+                        ["fresh-second", days[1], 1],
+                        ["fresh-waiting", days[2], 999],
+                        ["older", "2020", 0]
+                    ]
+                )
+                published = identities(
+                    cycle(address)
+                )
+        self.assertEqual(
+            published, ["fresh-first", "fresh-second", "older"],
+            "An incomplete historical portion transferred its unused quota to fresh articles"
+        )
+
+    def test_two_portions_follow_independent_priorities(self) -> None:
+        today = (
+            datetime.now(timezone.utc)
+            .date()
+        )
+        days = {index: (today - timedelta(days=index)).isoformat() for index in range(-1, 11)}
+        with TemporaryDirectory() as directory:
+            path = Path(directory)
+            with site(
+                path, n=2
+            ) as address:
+                backlog(
+                    path,
+                    [
+                        ["older-tie", days[9], 100],
+                        ["fresh-boundary", days[7], 999],
+                        ["older-cited", days[10], 999],
+                        ["fresh-yesterday", days[1], 1],
+                        ["older-recent", days[8], 100],
+                        ["fresh-today", days[0], 0],
+                        ["future", days[-1], 9999]
+                    ]
+                )
+                published = identities(
+                    cycle(address)
+                )
+        self.assertEqual(
+            published, ["fresh-today", "fresh-yesterday", "older-cited", "older-recent"],
+            "Daily processing did not limit both queues independently or publish in date/citation priority order"
+        )
+
     def test_live_manual_revision_and_deletion_survive_process_restarts(self) -> None:
         require()
         expected = {name: name + ': Ручная правка <>&"\n+%' for name in values("")}

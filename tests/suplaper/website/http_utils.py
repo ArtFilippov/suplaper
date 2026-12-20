@@ -13,10 +13,10 @@ from urllib.error import HTTPError
 
 
 @contextmanager
-def site(directory: Path, queries: Sequence[str] = ('"Attention Is All You Need for KV Cache in Diffusion LLMs"',), *, timeout: float = 40.0) -> Generator[str]:
+def site(directory: Path, queries: Sequence[str] = ('"Attention Is All You Need for KV Cache in Diffusion LLMs"',), *, timeout: float = 40.0, n: int = 200) -> Generator[str]:
     configuration = directory / "config.toml"
     _ = configuration.write_text(
-        f'queries = {json.dumps(list(queries))}\ndatabase = "overview.sqlite3"\nhost = "127.0.0.1"\nport = 0\n',
+        f'queries = {json.dumps(list(queries))}\ndatabase = "overview.sqlite3"\nhost = "127.0.0.1"\nport = 0\nn = {n}\n',
         encoding="utf-8",
     )
     with subprocess.Popen(

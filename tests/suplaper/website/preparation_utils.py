@@ -17,12 +17,14 @@ from pypdf.generic import DecodedStreamObject, DictionaryObject, NameObject
 from suplaper.catalog.endpoint import Endpoint
 from suplaper.catalog.scholar import Scholar
 from suplaper.clock.system import System
+from suplaper.clock.moment import Moment
 from suplaper.gui.html import Html
 from suplaper.main.__main__ import Json, layout
 from suplaper.model import Model
 from suplaper.model.echo import Echo
 from suplaper.model.fixed import Fixed
 from suplaper.storage.sqlite import Sqlite
+from suplaper.storage.daily import Daily
 from suplaper.storage.edition import Edition
 from suplaper.text.abstract import Abstract
 from suplaper.text.pdf import Pdf
@@ -116,7 +118,7 @@ def document(texts: Sequence[str]) -> bytes:
 
 
 @contextmanager
-def processing(directory: Path, model: Model, *, queries: Sequence[str] = ("unused",)) -> Generator[str]:
+def processing(directory: Path, model: Model, *, queries: Sequence[str] = ("unused",), n: int = 200, instant: str = "") -> Generator[str]:
     schema = layout()
     with closing(
         sqlite3.connect(
@@ -159,7 +161,11 @@ def processing(directory: Path, model: Model, *, queries: Sequence[str] = ("unus
                         storage, queries,
                         System(timezone.utc)
                     ),
-                    storage, model, gui,
+                    storage, model, gui, n=n,
+                    queue=Daily(
+                        database, Json("utf-8"),
+                        Moment(instant) if instant else System(timezone.utc)
+                    ),
                     text=Abstract(
                         Pdf(
                             build_opener(),

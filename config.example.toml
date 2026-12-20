@@ -4,3 +4,5 @@ queries = ['"diffusion language models"', '"diffusion LLMs"']
 database = "data/overview.sqlite3"
 host = "127.0.0.1"
 port = 8000
+# Positive daily limit for each queue, without transferring unused quota.
+n = 5

@@ -57,3 +57,13 @@ class Settings(Configuration):
         if not isinstance(value, int) or isinstance(value, bool) or not 0 <= value <= 65535:
             raise ValueError("Configuration port must be an integer from 0 to 65535")
         return value
+
+    @override
+    def n(self) -> int:
+        value: object = (
+            tomllib.loads(self.content)
+            .get("n")
+        )
+        if not isinstance(value, int) or isinstance(value, bool) or value <= 0:
+            raise ValueError("Configuration n must be a positive integer")
+        return value

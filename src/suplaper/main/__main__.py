@@ -22,6 +22,7 @@ from suplaper.model.blank import Blank
 from suplaper.paper import Paper
 from suplaper.paper.snapshot import Snapshot
 from suplaper.storage.sqlite import Sqlite
+from suplaper.storage.daily import Daily
 from suplaper.storage.edition import Edition
 from suplaper.text.abstract import Abstract
 from suplaper.text.pdf import Pdf
@@ -84,11 +85,12 @@ def main() -> None:
         settings.database(),
         settings.queries(),
         settings.host(),
-        settings.port()
+        settings.port(),
+        n=settings.n()
     )
 
 
-def serve(path: Path, queries: Sequence[str], host: str, port: int) -> None:
+def serve(path: Path, queries: Sequence[str], host: str, port: int, *, n: int) -> None:
     path.parent.mkdir(
         parents=True, exist_ok=True
     )
@@ -135,6 +137,10 @@ def serve(path: Path, queries: Sequence[str], host: str, port: int) -> None:
             storage,
             Blank(schema),
             gui,
+            n=n,
+            queue=Daily(
+                database, documents, System(timezone.utc)
+            ),
             text=Abstract(
                 Pdf(
                     build_opener(),
