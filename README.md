@@ -334,8 +334,10 @@ SUPLAPER_REMOTE=1 SUPLAPER_LIVE=1 SEMANTIC_SCHOLAR_PAUSE=180 \
 Полный перечень сценариев, устройство remote-фикстур и результаты:
 [проверка #12](docs/verification/issue-12.md). Saved-data режим явно отделён от нового поиска;
 429 и другие ошибки настоящего API не считаются успешной приёмкой.
-Реализация ожидает свежей независимой приёмки; полного live PASS пока нет из-за
-Semantic Scholar 429 в новом поиске и широких сценариях initial/catchup/daily.
+[Свежая независимая приёмка #12 — BLOCKED, issue OPEN](docs/verification/issue-12-independent.md):
+пять контейнеров, прямой GUI, lifecycle и монолит проверены; новый собственный Docker
+search получил настоящий Semantic Scholar 429. Полный live-набор, global200 и
+weekly/catchup/daily остаются непринятыми. #11 также OPEN из-за metadata-критерия.
 
 Правило дублей первоначального сбора проверяется детерминированно:
 

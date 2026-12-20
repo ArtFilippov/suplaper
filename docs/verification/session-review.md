@@ -1,5 +1,15 @@
 # Итоговое ревью сессии
 
+Актуализация 2026-12-20: **#12 BLOCKED после свежей независимой приёмки, issue OPEN**.
+Проверены `fe59670..d7f0b06`, весь workflow идентичен `60ddf48`. Новые независимые
+проверки пяти контейнеров на saved metadata, lifecycle каждого сервиса, default Bash
+WSL, монолита, concurrent publication/abandoned response и retained SQLite/PDF прошли.
+Оба полных offline-набора: 101 tests / 82 passed + 19 skipped; Pyright и Quard 0.
+Новый Docker initial и отдельный fresh metadata GET после 180 s получили Scholar 429;
+полный live-набор, global200, unlimited weekly/catchup и live daily не приняты.
+[Независимый отчёт, команды и остатки](issue-12-independent.md). Продуктовых блокеров
+не обнаружено; #11 остаётся OPEN с непринятым metadata-критерием, #10 CLOSED, #1 OPEN.
+
 Актуализация 2026-12-20: **#12 реализована, независимая приёмка ещё не проводилась**.
 Пять отдельных контейнеров, прямой GUI, HTTP-адаптер прежнего `Gui`, один WSL Bash-скрипт;
 `src/suplaper/workflow/` идентичен `60ddf48`. Авторские Docker startup/saved-data controls
