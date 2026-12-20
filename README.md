@@ -307,6 +307,6 @@ SUPLAPER_LIVE=1 SEMANTIC_SCHOLAR_PAUSE=60 \
 перезапуск суточной порции и доступность GUI при удерживаемом настоящем PDF-сокете.
 Эти локальные проверки не заменяют успешную live-проверку источника.
 
-Фактические результаты и live-блокер: [issue #7](docs/verification/issue-7.md),
+Фактические результаты проверок: [issue #7](docs/verification/issue-7.md),
 [issue #6](docs/verification/issue-6.md), [issue #5](docs/verification/issue-5.md), [issue #4](docs/verification/issue-4.md), [issue #3](docs/verification/issue-3.md),
 ранее — [issue #2](docs/verification/issue-2.md).
