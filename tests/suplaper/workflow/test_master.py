@@ -127,7 +127,7 @@ class TestMaster(TestCase):
         checks = {
             "interruption": before["analyses"] == before["rows"] == 2 and before["daily"] == "",
             "resume": after["analyses"] == after["rows"] == 3 and after["boundary"] == before["boundary"],
-            "errors": before["failures"] == 2 and after["failures"] == 3,
+            "errors": before["failures"] == after["failures"] == 2,
             "reasons": all(entry[0] == "failed" and "no available abstract" in entry[1] for entry in failures),
             "deletion": visible == ["edited", "article"],
             "editing": manual == edited == values("Before SIGKILL"),

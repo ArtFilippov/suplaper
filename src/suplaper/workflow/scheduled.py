@@ -5,12 +5,13 @@ from typing import override
 from suplaper.schedule.journal import Journal
 from suplaper.schedule.occurrence import Occurrence
 from suplaper.workflow import Workflow
+from suplaper.workflow.plan import Plan
 
 
-# Missed daily slots coalesce into one current portion, recorded only on success.
+# Missed daily slots coalesce; the same pinned slot builds and records the work.
 @dataclass(frozen=True)
 class Scheduled(Workflow):
-    origin: Workflow
+    origin: Plan
     occurrence: Occurrence
     journal: Journal
     name: str
@@ -20,7 +21,10 @@ class Scheduled(Workflow):
         slot = self.occurrence.latest()
         boundary = datetime.fromisoformat(slot)
         if all(datetime.fromisoformat(instant) < boundary for instant in self.journal.history(self.name)):
-            self.origin.run()
+            (
+                self.origin(slot)
+                .run()
+            )
             self.journal.record(
                 self.name, slot
             )

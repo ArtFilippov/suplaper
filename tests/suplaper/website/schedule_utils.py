@@ -9,12 +9,12 @@ from time import monotonic, sleep
 from zoneinfo import ZoneInfo
 
 from suplaper.clock.moment import Moment
-from suplaper.main.__main__ import analysis, gui
+from suplaper.configuration.settings import Settings
+from suplaper.main.__main__ import gui, portion, processing
 from suplaper.schedule.agenda import Agenda
 from suplaper.schedule.calendar import Calendar
 from suplaper.website.application import Application
 from suplaper.website.urlencoded import Urlencoded
-from suplaper.workflow.scheduled import Scheduled
 
 from .daily_utils import identities
 from .http_utils import page
@@ -83,16 +83,17 @@ def interruption(directory: Path) -> str:
 
 
 @contextmanager
-def scheduled(directory: Path, instant: str, zone: str, at: str, *, weekdays: Sequence[int] = (0, 1, 2, 3, 4, 5, 6)) -> Generator[str]:
+def scheduled(directory: Path, instant: str, zone: str, at: str, *, weekdays: Sequence[int] = (0, 1, 2, 3, 4, 5, 6), n: int = 1) -> Generator[str]:
+    settings = Settings(
+        f'queries = ["unused"]\ndatabase = "overview.sqlite3"\nn = {n}\n', directory
+    )
     database = sqlite3.connect(
         directory / "overview.sqlite3", check_same_thread=False
     )
     with closing(database), server(
         Application(
-            Scheduled(
-                analysis(
-                    database, directory / "overview.sqlite3", ("unused",), n=1
-                ),
+            portion(
+                lambda slot: processing(database, settings, slot, clock=Moment(instant)),
                 Calendar(
                     weekdays,
                     time.fromisoformat(at),
@@ -100,7 +101,7 @@ def scheduled(directory: Path, instant: str, zone: str, at: str, *, weekdays: Se
                     Moment(instant)
                 ),
                 Agenda(database),
-                "daily"
+                path=directory / "overview.sqlite3"
             ),
             gui(database),
             Urlencoded("utf-8")

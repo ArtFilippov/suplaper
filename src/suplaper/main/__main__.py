@@ -16,6 +16,8 @@ from wsgiref.simple_server import make_server
 from suplaper.catalog.endpoint import Endpoint
 from suplaper.catalog.scholar import Scholar
 from suplaper.clock.system import System
+from suplaper.clock import Clock
+from suplaper.configuration import Configuration
 from suplaper.configuration.settings import Settings
 from suplaper.documents import Documents
 from suplaper.gui.html import Html
@@ -28,6 +30,8 @@ from suplaper.storage.sqlite import Sqlite
 from suplaper.storage.daily import Daily
 from suplaper.storage.edition import Edition
 from suplaper.storage.harvest import Harvest
+from suplaper.storage.portion import Portion
+from suplaper.storage.queue import Queue
 from suplaper.schedule.agenda import Agenda
 from suplaper.schedule.calendar import Calendar
 from suplaper.schedule.occurrence import Occurrence
@@ -38,6 +42,8 @@ from suplaper.website.application import Application
 from suplaper.website.urlencoded import Urlencoded
 from suplaper.workflow.initial import Initial
 from suplaper.workflow.master import Master
+from suplaper.workflow.lease import Lease
+from suplaper.workflow.plan import Plan
 from suplaper.workflow import Workflow
 from suplaper.workflow.exclusive import Exclusive
 from suplaper.workflow.increment import Increment
@@ -174,11 +180,16 @@ def master(database: sqlite3.Connection, settings: Settings) -> Workflow:
         database,
         settings.database(),
         settings.queries(),
-        n=settings.n()
+        n=settings.n(),
+        queue=Daily(
+            database,
+            Json("utf-8"),
+            System(timezone.utc)
+        )
     )
 
 
-def analysis(database: sqlite3.Connection, path: Path, queries: Sequence[str], *, n: int) -> Workflow:
+def analysis(database: sqlite3.Connection, path: Path, queries: Sequence[str], *, n: int, queue: Queue) -> Workflow:
     return Master(
         selection(
             database, queries
@@ -189,11 +200,7 @@ def analysis(database: sqlite3.Connection, path: Path, queries: Sequence[str], *
         ),
         gui(database),
         n=n,
-        queue=Daily(
-            database,
-            Json("utf-8"),
-            System(timezone.utc)
-        ),
+        queue=queue,
         text=Abstract(
             Pdf(
                 build_opener(),
@@ -250,9 +257,7 @@ def background(settings: Settings, stop: Event, lock: Lock) -> None:
 
 def daily(database: sqlite3.Connection, settings: Settings) -> Workflow:
     return portion(
-        master(
-            database, settings
-        ),
+        lambda slot: processing(database, settings, slot, clock=System(timezone.utc)),
         calendar(
             tuple(
                 range(7)
@@ -260,13 +265,36 @@ def daily(database: sqlite3.Connection, settings: Settings) -> Workflow:
             settings.time("daily_time"),
             settings.zone()
         ),
-        Agenda(database)
+        Agenda(database),
+        path=settings.database()
     )
 
 
-def portion(origin: Workflow, occurrence: Occurrence, journal: Journal) -> Workflow:
-    return Scheduled(
-        origin, occurrence, journal, "daily"
+def processing(database: sqlite3.Connection, settings: Configuration, slot: str, *, clock: Clock) -> Workflow:
+    return analysis(
+        database,
+        settings.database(),
+        settings.queries(),
+        n=settings.n(),
+        queue=Portion(
+            Daily(
+                database,
+                Json("utf-8"),
+                clock
+            ),
+            database,
+            Json("utf-8"),
+            slot
+        )
+    )
+
+
+def portion(origin: Plan, occurrence: Occurrence, journal: Journal, *, path: Path) -> Workflow:
+    return Lease(
+        Scheduled(
+            origin, occurrence, journal, "daily"
+        ),
+        path.with_suffix(".daily.lock")
     )
 
 

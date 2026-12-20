@@ -48,6 +48,18 @@ class Sqlite(Storage):
                     name TEXT PRIMARY KEY,
                     completed TEXT NOT NULL
                 );
+                CREATE TABLE IF NOT EXISTS daily_slots (
+                    slot TEXT PRIMARY KEY
+                );
+                CREATE TABLE IF NOT EXISTS daily_attempts (
+                    slot TEXT NOT NULL REFERENCES daily_slots(slot),
+                    paper_id TEXT NOT NULL REFERENCES papers(paper_id),
+                    ordinal INTEGER NOT NULL,
+                    failures INTEGER NOT NULL,
+                    state TEXT NOT NULL CHECK (state IN ('selected', 'started', 'finished')),
+                    PRIMARY KEY (slot, paper_id),
+                    UNIQUE (slot, ordinal)
+                );
                 CREATE TABLE IF NOT EXISTS texts (
                     paper_id TEXT PRIMARY KEY REFERENCES papers(paper_id),
                     content TEXT NOT NULL

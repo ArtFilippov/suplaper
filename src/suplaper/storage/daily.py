@@ -26,35 +26,34 @@ class Daily(Queue):
                 self.clock.now()
             ).date()
         )
-        with self.database as database:
-            return [
-                self.documents.paper(row[0].encode("utf-8"))
-                for row in database.execute(
-                    """
-                    WITH candidates AS (
-                        SELECT paper_id, metadata,
-                            COALESCE(json_extract(metadata, '$.publicationDate'),
-                                printf('%04d-01-01', json_extract(metadata, '$.year'))) AS published,
-                            COALESCE(json_extract(metadata, '$.citationCount'), 0) AS citations
-                        FROM papers WHERE paper_id NOT IN (SELECT paper_id FROM analyses)
-                    ), fresh AS (
-                        SELECT *, 0 AS queue FROM candidates
-                        WHERE published BETWEEN :boundary AND :today
-                        ORDER BY published DESC, paper_id LIMIT :n
-                    ), older AS (
-                        SELECT *, 1 AS queue FROM candidates
-                        WHERE published < :boundary
-                        ORDER BY citations DESC, published DESC, paper_id LIMIT :n
-                    )
-                    SELECT metadata FROM (
-                        SELECT * FROM fresh UNION ALL SELECT * FROM older
-                    ) ORDER BY queue, CASE WHEN queue = 1 THEN citations ELSE 0 END DESC,
-                        published DESC, paper_id
-                    """,
-                    {
-                        "boundary": (today - timedelta(days=7)).isoformat(),
-                        "today": today.isoformat(),
-                        "n": n
-                    }
+        return [
+            self.documents.paper(row[0].encode("utf-8"))
+            for row in self.database.execute(
+                """
+                WITH candidates AS (
+                    SELECT paper_id, metadata,
+                        COALESCE(json_extract(metadata, '$.publicationDate'),
+                            printf('%04d-01-01', json_extract(metadata, '$.year'))) AS published,
+                        COALESCE(json_extract(metadata, '$.citationCount'), 0) AS citations
+                    FROM papers WHERE paper_id NOT IN (SELECT paper_id FROM analyses)
+                ), fresh AS (
+                    SELECT *, 0 AS queue FROM candidates
+                    WHERE published BETWEEN :boundary AND :today
+                    ORDER BY published DESC, paper_id LIMIT :n
+                ), older AS (
+                    SELECT *, 1 AS queue FROM candidates
+                    WHERE published < :boundary
+                    ORDER BY citations DESC, published DESC, paper_id LIMIT :n
                 )
-            ]
+                SELECT metadata FROM (
+                    SELECT * FROM fresh UNION ALL SELECT * FROM older
+                ) ORDER BY queue, CASE WHEN queue = 1 THEN citations ELSE 0 END DESC,
+                    published DESC, paper_id
+                """,
+                {
+                    "boundary": (today - timedelta(days=7)).isoformat(),
+                    "today": today.isoformat(),
+                    "n": n
+                }
+            )
+        ]
