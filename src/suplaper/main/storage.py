@@ -3,7 +3,6 @@ from collections.abc import Iterable, Mapping
 from contextlib import closing
 from datetime import timezone
 from pathlib import Path
-import signal
 import sqlite3
 from wsgiref.simple_server import make_server
 from wsgiref.types import StartResponse, WSGIEnvironment
@@ -27,6 +26,7 @@ from suplaper.website import Website
 from suplaper.website.rest import Rest
 from suplaper.website.query import Query
 from suplaper.website.command import Command
+from suplaper.website.hosting_utils import shutdown
 
 
 def edition(persistence: Persistence, identity: str) -> Mapping[str, str]:
@@ -249,12 +249,10 @@ def serve(path: Path, host: str, port: int) -> None:
             local(database).storage()
             .prepare()
         )
-    _ = signal.signal(
-        signal.SIGTERM, signal.default_int_handler
-    )
     with make_server(
         host, port, lambda environ, response: request(path, environ, response)
     ) as server:
+        shutdown(server)
         print(
             f"http://{host}:{server.server_port}", flush=True
         )

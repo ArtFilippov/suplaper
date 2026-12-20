@@ -1,6 +1,6 @@
 import argparse
 from contextlib import closing
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import time, timezone, tzinfo
 from pathlib import Path
@@ -24,6 +24,7 @@ from suplaper.documents import Documents
 from suplaper.paper import Paper
 from suplaper.paper.snapshot import Snapshot
 from suplaper.gui.html import Html
+from suplaper.gui.remote import Remote as Published
 from suplaper.layout import Layout
 from suplaper.layout.review import Review
 from suplaper.model.blank import Blank
@@ -59,6 +60,10 @@ from suplaper.text.remote import Remote as Prepared
 from suplaper.website.application import Application
 from suplaper.website.urlencoded import Urlencoded
 from suplaper.website import Website
+from suplaper.website.rest import Rest
+from suplaper.website.command import Command
+from suplaper.website.hosting_utils import shutdown
+from suplaper.storage.message import Message
 from suplaper.workflow.initial import Initial
 from suplaper.workflow.master import Master
 from suplaper.workflow.lease import Lease
@@ -389,13 +394,16 @@ def coordinator(persistence: Persistence, settings: Settings, slot: str) -> Work
     return composition(
         persistence.storage(),
         persistence.collection(),
-        persistence.overview(),
+        publication(
+            persistence.storage(),
+            persistence.overview()
+        ),
         persistence.queue(slot),
         settings=settings
     )
 
 
-def composition(storage: Storage, collection: Collection, overview: Overview, queue: Queue, *, settings: Settings) -> Workflow:
+def composition(storage: Storage, collection: Collection, gui: Gui, queue: Queue, *, settings: Settings) -> Workflow:
     return Master(
         Initial(
             catalog(),
@@ -405,11 +413,7 @@ def composition(storage: Storage, collection: Collection, overview: Overview, qu
         ),
         storage,
         model(),
-        Html(
-            storage,
-            layout(),
-            overview
-        ),
+        gui,
         n=quota(settings),
         queue=queue,
         text=preparation(
@@ -473,6 +477,21 @@ def overview(storage: Storage, edition: Overview) -> Gui:
     )
 
 
+def publication(storage: Storage, edition: Overview) -> Gui:
+    address = os.environ.get(
+        "SUPLAPER_GUI_URL", ""
+    )
+    if address:
+        return Published(
+            transport(address)
+        )
+    return Html(
+        storage,
+        layout(),
+        edition
+    )
+
+
 def browser(persistence: Persistence) -> Gui:
     return overview(
         persistence.storage(),
@@ -516,7 +535,7 @@ def remote(settings: Settings, address: str, *, automatic: bool) -> None:
     stop = Event()
     listen(
         settings,
-        Application(
+        frontend(
             Exclusive(
                 coordinator(
                     persistence, settings, ""
@@ -528,6 +547,31 @@ def remote(settings: Settings, address: str, *, automatic: bool) -> None:
         ),
         Thread(target=lambda: continuation(persistence, settings, stop, lock)),
         stop, automatic=automatic
+    )
+
+
+def frontend(workflow: Workflow, gui: Gui, form: Urlencoded) -> Website:
+    if os.environ.get(
+        "SUPLAPER_GUI_URL", ""
+    ):
+        return commands(workflow)
+    return Application(
+        workflow, gui, form
+    )
+
+
+def operations(workflow: Workflow) -> Mapping[str, Command]:
+    def run(identity: str, message: Message) -> None:
+        workflow.run()
+
+    return {"POST /cycle": run}
+
+
+def commands(workflow: Workflow) -> Website:
+    return Rest(
+        {"GET /health": lambda identity, message: {"status": "ready"}},
+        operations(workflow),
+        lambda content: Payload(content)
     )
 
 
@@ -595,6 +639,7 @@ def listen(settings: Configuration, website: Website, thread: Thread, stop: Even
         settings.port(),
         website
     ) as server:
+        shutdown(server)
         print(
             f"http://{settings.host()}:{server.server_port}", flush=True
         )

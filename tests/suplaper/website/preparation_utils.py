@@ -9,7 +9,6 @@ from socket import socket
 import sqlite3
 from threading import Thread
 from urllib.request import build_opener
-from wsgiref.simple_server import make_server
 
 from pypdf import PdfWriter
 from pypdf.generic import DecodedStreamObject, DictionaryObject, NameObject
@@ -31,11 +30,12 @@ from suplaper.text.abstract import Abstract
 from suplaper.text.pdf import Pdf
 from suplaper.website.application import Application
 from suplaper.website.urlencoded import Urlencoded
-from suplaper.website.website import Website
 from suplaper.workflow.initial import Initial
 from suplaper.workflow.master import Master
 
 from .http_utils import cycle
+from .distributed_utils import server
+from .micro_utils import distributed
 
 
 def echo(directory: Path) -> Model:
@@ -71,20 +71,6 @@ def interruption() -> Generator[str]:
         try:
             yield f"http://127.0.0.1:{connection.getsockname()[1]}/pdf"
         finally:
-            thread.join(timeout=10)
-
-
-@contextmanager
-def server(website: Website) -> Generator[str]:
-    with make_server(
-        "127.0.0.1", 0, website
-    ) as socket:
-        thread = Thread(target=socket.serve_forever)
-        thread.start()
-        try:
-            yield f"http://127.0.0.1:{socket.server_port}"
-        finally:
-            socket.shutdown()
             thread.join(timeout=10)
 
 
@@ -132,6 +118,12 @@ def unsupported() -> bytes:
 
 @contextmanager
 def processing(directory: Path, model: Model, *, queries: Sequence[str] = ("unused",), n: int = 200, instant: str = "") -> Generator[str]:
+    if os.environ.get("SUPLAPER_REMOTE") == "1":
+        with distributed(
+            directory, model, queries, n=n, instant=instant
+        ) as address:
+            yield address
+        return
     schema = layout()
     with closing(
         sqlite3.connect(

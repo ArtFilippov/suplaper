@@ -1,4 +1,4 @@
-# Монолит на WSL/VDS и отдельный Storage в WSL
+# Монолит на WSL/VDS и REST-сервисы в WSL
 
 Один образ, один контейнер `monolith`: Collector (Semantic Scholar и PDF), Storage
 (SQLite), ML service (`Blank`), Web Master и Python GUI (серверный HTML).
@@ -440,3 +440,128 @@ uv run --locked --group dev python docs/verification/issue-11-docker-saved.py \
 PDF по сохранённой ссылке, проверяет отказы/восстановление и lifecycle четырёх контейнеров.
 Результат `PASS_SAVED_DATA_ONLY` не подтверждает новый поиск/получение метаданных из
 Semantic Scholar и не заменяет обязательный live-probe.
+
+## Пять сервисов (#12)
+
+`compose.micro.yaml` — самостоятельный общий Compose ровно для пяти компонентов.
+`services.sh` запускает его из любого рабочего каталога WSL; нужен Bash, Docker Engine
+с Compose v2 и существующая конфигурация из раздела «Конфигурация» выше.
+
+| Контейнер | Внутренний адрес | Ответственность |
+| --- | --- | --- |
+| `storage` | `http://storage:8001` | SQLite, схема, очереди, состояния, строки и ручные правки. |
+| `collector` | `http://collector:8002` | Настоящий Semantic Scholar, метаданные, PDF, текст/fallback. |
+| `ml` | `http://ml:8003` | Заглушка: полный вход → все 11 пустых полей. |
+| `webmaster` | `http://webmaster:8000` | Прежняя координация/расписание, только команды и health. |
+| `gui` | `http://gui:8000` | Прямой браузерный HTML, REST публикации и формы → Storage. |
+
+```bash
+# Один раз: заполните queries и настройки, SQL-подготовка не нужна.
+cp config.docker.example.toml config.toml
+cp .env.example .env
+
+bash services.sh                 # up --build -d --wait --wait-timeout 180
+bash services.sh ps
+bash services.sh logs -f webmaster collector gui storage ml
+curl --fail-with-body http://127.0.0.1:8000/
+
+bash services.sh stop            # Штатный SIGTERM, до 5 минут на текущую работу.
+bash services.sh start
+bash services.sh restart gui
+bash services.sh up -d --no-deps --force-recreate gui
+bash services.sh                 # Пересборка/применение нового .env.
+bash services.sh down            # Volumes сохраняются.
+```
+
+Без аргументов скрипт собирает один production-образ и запускает все пять сервисов.
+С аргументами он передаёт их общему Compose. Проект по умолчанию — `suplaper-micro`,
+отдельно от монолита; `bash services.sh -p <name> ...` выбирает другое постоянное имя.
+Для согласованного управления всегда используйте прежние имя проекта и `.env`.
+`--wait` подтверждает доступность сервисов, а не успешность Semantic Scholar.
+
+TOML принадлежит Web Master: `database = "/data/overview.sqlite3"`, `host = "0.0.0.0"`,
+`port = 8000`; путь базы там задаёт **только lease**, настоящая SQLite принадлежит
+Storage. GUI не требует TOML. `SUPLAPER_PORT` меняет только loopback-порт GUI хоста.
+Другие четыре сервиса не публикуют host ports. Внутренние REST-адреса настроены в Compose;
+`depends_on` не образует цикл: Storage → GUI, затем остальные готовые сервисы → Web Master.
+
+Дополнительные настройки пятисервисной сборки:
+
+| Настройка | Значение |
+| --- | --- |
+| `SUPLAPER_GUI_URL` у Web Master | `http://gui:8000`; HTTP-адаптер прежнего `Gui`. |
+| `SUPLAPER_SERVICE_TIMEOUT` | 300 s по умолчанию, полный вызов Collector/ML/GUI. Для многопагинного поиска с паузами увеличьте. |
+| `SUPLAPER_CYCLE_TIMEOUT` у GUI | 900 s по умолчанию, ожидание явной команды браузера → Web Master. Для долгого ручного поиска увеличьте. |
+| `SEMANTIC_SCHOLAR_*` | Ключ, пауза и API timeout передаются только Collector. |
+
+При локальном запуске Python-процессами к трём командам Storage/Collector/ML из #11 добавьте:
+
+```bash
+# Web Master использует host/port из локального TOML (здесь 127.0.0.1:8000).
+SUPLAPER_COLLECTOR_URL=http://127.0.0.1:8002 \
+SUPLAPER_MODEL_URL=http://127.0.0.1:8003 \
+SUPLAPER_GUI_URL=http://127.0.0.1:8004 \
+  uv run --locked python -m suplaper.main config.toml --storage-url http://127.0.0.1:8001
+
+uv run --locked python -m suplaper.main.gui \
+  --storage-url http://127.0.0.1:8001 --master-url http://127.0.0.1:8000 --port 8004
+```
+
+В этом примере браузер открывает `http://127.0.0.1:8004/`. Если Web Master успел
+выполнить анализ до старта GUI, ошибка публикации сохраняется и повторяется следующим
+циклом без нового анализа. В Compose GUI готов до первого запуска Web Master.
+Без `SUPLAPER_GUI_URL` обычные монолитный/двух-/четырёхконтейнерный варианты прежние.
+Флаг `--manual` по-прежнему отключает только автоматическую работу Web Master.
+
+### Постоянные данные пяти сервисов
+
+| Volume | Единственный владелец | Содержимое |
+| --- | --- | --- |
+| `<project>_storage` | Storage | SQLite, WAL/SHM, метаданные/аннотации/тексты, окончательные анализы, ошибки, границы, слоты/попытки, строки, правки и tombstone. |
+| `<project>_documents` | Collector | `/data/overview.pdfs/paper-<paperId>.pdf`. |
+| `<project>_work` | Web Master | `/data/overview.daily.lock`. |
+| — | GUI, ML | Постоянное состояние хранит Storage; собственных volumes нет. |
+
+Общие volumes между сервисами отсутствуют. Все контейнеры имеют `unless-stopped`;
+штатная остановка дожидается текущей операции, до лимита Compose. После убийства
+процесса или перезапуска Docker продолжаются сохранённые границы/слоты, готовые анализы
+не пересчитываются. После намеренного `stop`/`down` требуется `start`/`up`.
+
+Для согласованной резервной копии выполните `bash services.sh stop`, затем архивируйте
+три `/data` через `bash services.sh run --rm -T --no-deps --entrypoint tar <service>
+-C /data -czf - .` для `storage`, `collector`, `webmaster`; затем `bash services.sh start`.
+Сохраняйте WAL/SHM и lease вместе с данными, владельца UID/GID 10001. `down -v` удаляет
+эти volumes. Монолитные/предыдущие volumes автоматически не подключаются; перенос
+остановленной базы: SQLite/WAL/SHM → Storage, PDF → Collector, lease → Web Master.
+
+### Внешняя проверка пяти сервисов
+
+```bash
+uv run --locked --group dev python docs/verification/issue-12-docker-probe.py \
+  /tmp/opencode/issue12-fresh --pause 180
+```
+
+Новый каталог, изолированные Compose project, образ, volumes и порт `18762`.
+`--proxy` передаёт только существующие HTTP(S)_PROXY, `NO_PROXY` включает все пять
+сервисов. `--query '...'` меняет настоящий поисковый запрос, `--port 18080` — тестовый
+порт GUI. Источник не заменяется; нужны две исторические статьи с PDF + fallback.
+Probe использует `services.sh`, сохраняет hashes исходников сборки, JSON/логи и
+остановленные данные, удаляет только свои Docker-ресурсы.
+
+Помимо initial/daily/live source проверяются остановки Collector/ML, публикация при
+отключённом GUI с повтором без Collector/ML, все поля формы/удаление при отключённом
+Web Master, отсутствие его UI-маршрутов, отказ Storage, PID1 policy/recreate каждого
+из пяти сервисов, stop/start, SQLite integrity/WAL и разделение volumes/ports.
+
+Для дополнительной регрессии на ранее сохранённых настоящих metadata:
+
+```bash
+uv run --locked --group dev python docs/verification/issue-12-docker-probe.py \
+  /tmp/opencode/issue12-saved-fresh --saved /absolute/path/prior-live/overview.sqlite3 --proxy
+```
+
+Исходная SQLite открывается read-only; в новую Storage через REST загружаются только
+метаданные, граница — текущая. PDF, тексты, анализы и строки создаются заново.
+`PASS_SAVED_DATA_ONLY` не подтверждает свежий search/metadata GET. Ошибка реального API,
+включая 429, завершает live-проверку ошибкой. Полный remote-набор сценариев и фактические
+результаты: [отчёт #12](verification/issue-12.md). Независимая приёмка проводится отдельно.

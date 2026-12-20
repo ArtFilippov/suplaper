@@ -362,7 +362,7 @@ class TestMaster(TestCase):
                     sqlite3.connect(path / "overview.sqlite3")
                 ) as database:
                     state = (
-                        database.execute("SELECT (SELECT count(*) FROM analyses), count(*), min(paper_id), min(reason) FROM failures")
+                        database.execute("SELECT (SELECT count(*) FROM analyses), count(*), min(paper_id), count(*) FILTER (WHERE instr(reason, 'Publication interrupted') > 0) FROM failures")
                         .fetchone()
                     )
         self.assertEqual(
@@ -375,7 +375,7 @@ class TestMaster(TestCase):
                     "second", "third"
                 ],
                 (
-                    3, 2, "first", "Publication interrupted"
+                    3, 2, "first", 2
                 )
             ),
             "A new or retried publication failure blocked another article, lost the durable result or omitted its reason"

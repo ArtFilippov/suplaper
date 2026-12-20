@@ -1,9 +1,14 @@
 from contextlib import closing, ExitStack
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 import os
 from pathlib import Path
 import sqlite3
 import socket
+import subprocess
+import sys
+import signal
+import json
 from tempfile import TemporaryDirectory
 from threading import Event
 from unittest import TestCase
@@ -12,6 +17,7 @@ from urllib.parse import urlencode, urlsplit
 from suplaper.website.document import Document
 from suplaper.main.model import application as inference
 from suplaper.model.fixed import Fixed
+from suplaper.main.__main__ import transport
 
 from .daily_utils import backlog, identities
 from .distributed_utils import service, storage
@@ -24,6 +30,61 @@ from .schedule_utils import completion, held, rewind
 
 # Remote components are exercised through the running application's public HTTP interface.
 class TestRest(TestCase):
+    def test_collector_sigterm_finishes_its_inflight_text_and_exits(self) -> None:
+        started, release = Event(), Event()
+        with TemporaryDirectory() as directory, held(
+            started, release, document(("Graceful remote PDF",))
+        ) as url, (
+            (Path(directory) / "collector.log")
+            .open("w")
+        ) as log:
+            process = subprocess.Popen(
+                [
+                    sys.executable, "-m", "suplaper.main.collector",
+                    str(
+                        Path(directory) / "pdfs"
+                    ),
+                    "--port", "0"
+                ],
+                stdout=subprocess.PIPE, stderr=log, text=True
+            )
+            try:
+                if process.stdout is None:
+                    raise RuntimeError("Collector stdout is unavailable")
+                address = (
+                    process.stdout.readline()
+                    .strip()
+                )
+                with ThreadPoolExecutor(max_workers=1) as pool:
+                    future = pool.submit(
+                        transport(address).response,
+                        "POST", "/text",
+                        {
+                            "metadata": json.dumps(
+                                {
+                                    "paperId": "signal",
+                                    "openAccessPdf": {"url": url}
+                                }
+                            )
+                        }
+                    )
+                    if not started.wait(10):
+                        raise RuntimeError("Collector did not reach its PDF socket")
+                    process.send_signal(signal.SIGTERM)
+                    release.set()
+                    result = (
+                        future.result(timeout=10)
+                        .text("text")
+                    )
+                _ = process.communicate(timeout=10)
+            finally:
+                process.kill()
+                _ = process.communicate(timeout=10)
+        self.assertTrue(
+            result == "Graceful remote PDF" and process.returncode == 0,
+            "Collector interrupted its current HTTP text or ignored SIGTERM instead of exiting after completion"
+        )
+
     def test_unavailable_collector_does_not_complete_collection(self) -> None:
         with TemporaryDirectory() as directory, socket.socket() as connection:
             connection.bind(

@@ -1,5 +1,5 @@
 from collections.abc import Generator, Sequence
-from contextlib import contextmanager
+from contextlib import contextmanager, ExitStack
 import os
 import json
 from pathlib import Path
@@ -10,13 +10,58 @@ from time import sleep
 from unittest import SkipTest
 from urllib.request import urlopen
 from urllib.error import HTTPError
+from socket import socket
+
+from .distributed_utils import service
 
 
 @contextmanager
-def site(directory: Path, queries: Sequence[str] = ('"Attention Is All You Need for KV Cache in Diffusion LLMs"',), *, timeout: float = 40.0, n: int = 200, automatic: bool = False, abrupt: bool = False, storage: str = "", collector: str = "", model: str = "") -> Generator[str]:
+def site(directory: Path, queries: Sequence[str] = ('"Attention Is All You Need for KV Cache in Diffusion LLMs"',), *, timeout: float = 40.0, n: int = 200, automatic: bool = False, abrupt: bool = False, storage: str = "", collector: str = "", model: str = "", separate: bool = False) -> Generator[str]:
+    with ExitStack() as processes:
+        endpoints = components(processes, directory, storage, collector, model, timeout=timeout) if separate or os.environ.get("SUPLAPER_REMOTE") == "1" else {
+            "storage": storage,
+            "collector": collector,
+            "model": model,
+            "gui": "",
+            "port": "0"
+        }
+        with process(
+            directory, queries, endpoints, timeout=timeout, n=n, automatic=automatic, abrupt=abrupt
+        ) as address:
+            yield address
+
+
+def components(processes: ExitStack, directory: Path, storage: str, collector: str, model: str, *, timeout: float) -> dict[str, str]:
+    endpoints = {
+        "storage": storage or processes.enter_context(service(directory, "storage", (str(directory / "overview.sqlite3"),))),
+        "collector": collector or processes.enter_context(service(directory, "collector", (str(directory / "overview.pdfs"),), SEMANTIC_SCHOLAR_TIMEOUT=str(timeout))),
+        "model": model or processes.enter_context(service(directory, "model", ()))
+    }
+    with socket() as connection:
+        connection.bind(
+            (
+                "127.0.0.1", 0
+            )
+        )
+        endpoints["port"] = str(
+            connection.getsockname()[1]
+        )
+    endpoints["gui"] = processes.enter_context(
+        service(
+            directory, "gui",
+            (
+                "--storage-url", endpoints["storage"], "--master-url", "http://127.0.0.1:" + endpoints["port"]
+            )
+        )
+    )
+    return endpoints
+
+
+@contextmanager
+def process(directory: Path, queries: Sequence[str], endpoints: dict[str, str], *, timeout: float, n: int, automatic: bool, abrupt: bool) -> Generator[str]:
     configuration = directory / "config.toml"
     _ = configuration.write_text(
-        f'queries = {json.dumps(list(queries))}\ndatabase = "overview.sqlite3"\nhost = "127.0.0.1"\nport = 0\nn = {n}\nweekly_day = "mon"\nweekly_time = "03:00"\ndaily_time = "04:00"\ntimezone = "UTC"\n',
+        f'queries = {json.dumps(list(queries))}\ndatabase = "overview.sqlite3"\nhost = "127.0.0.1"\nport = {endpoints["port"]}\nn = {n}\nweekly_day = "mon"\nweekly_time = "03:00"\ndaily_time = "04:00"\ntimezone = "UTC"\n',
         encoding="utf-8",
     )
     arguments = [
@@ -25,8 +70,8 @@ def site(directory: Path, queries: Sequence[str] = ('"Attention Is All You Need 
     ]
     if not automatic:
         arguments.append("--manual")
-    if storage:
-        arguments.extend(["--storage-url", storage])
+    if endpoints["storage"]:
+        arguments.extend(["--storage-url", endpoints["storage"]])
     with (directory / "stderr.log").open(
         "w+", encoding="utf-8"
     ) as log, subprocess.Popen(
@@ -35,8 +80,9 @@ def site(directory: Path, queries: Sequence[str] = ('"Attention Is All You Need 
         env={
             **os.environ,
             "SEMANTIC_SCHOLAR_TIMEOUT": str(timeout),
-            "SUPLAPER_COLLECTOR_URL": collector,
-            "SUPLAPER_MODEL_URL": model
+            "SUPLAPER_COLLECTOR_URL": endpoints["collector"],
+            "SUPLAPER_MODEL_URL": endpoints["model"],
+            "SUPLAPER_GUI_URL": endpoints["gui"]
         }
     ) as process:
         try:
@@ -58,7 +104,7 @@ def site(directory: Path, queries: Sequence[str] = ('"Attention Is All You Need 
                 raise RuntimeError(
                     "Application failed to start: " + log.read()
                 )
-            yield address
+            yield endpoints["gui"] or address
         finally:
             if abrupt:
                 process.kill()

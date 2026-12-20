@@ -1,0 +1,112 @@
+name: suplaper-micro
+
+services:
+  storage:
+    build: .
+    image: suplaper-micro:local
+    entrypoint: ["python", "-m", "suplaper.main.storage"]
+    command: ["/data/overview.sqlite3", "--host", "0.0.0.0", "--port", "8001"]
+    restart: unless-stopped
+    stop_grace_period: 5m
+    volumes:
+      - storage:/data
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; r = urlopen('http://127.0.0.1:8001/health', timeout=4); assert r.status == 200; r.close()"]
+      interval: 30s
+      timeout: 5s
+      start_period: 10s
+      retries: 3
+    logging: &logging
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  collector:
+    image: suplaper-micro:local
+    entrypoint: ["python", "-m", "suplaper.main.collector"]
+    command: ["/data/overview.pdfs", "--host", "0.0.0.0", "--port", "8002"]
+    restart: unless-stopped
+    stop_grace_period: 5m
+    environment:
+      SEMANTIC_SCHOLAR_API_KEY: ${SEMANTIC_SCHOLAR_API_KEY:-}
+      SEMANTIC_SCHOLAR_PAUSE: ${SEMANTIC_SCHOLAR_PAUSE:-60}
+      SEMANTIC_SCHOLAR_TIMEOUT: ${SEMANTIC_SCHOLAR_TIMEOUT:-40}
+    volumes:
+      - documents:/data
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; r = urlopen('http://127.0.0.1:8002/health', timeout=4); assert r.status == 200; r.close()"]
+      interval: 30s
+      timeout: 5s
+      start_period: 10s
+      retries: 3
+    logging: *logging
+
+  ml:
+    image: suplaper-micro:local
+    entrypoint: ["python", "-m", "suplaper.main.model"]
+    command: ["--host", "0.0.0.0", "--port", "8003"]
+    restart: unless-stopped
+    stop_grace_period: 5m
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; r = urlopen('http://127.0.0.1:8003/health', timeout=4); assert r.status == 200; r.close()"]
+      interval: 30s
+      timeout: 5s
+      start_period: 10s
+      retries: 3
+    logging: *logging
+
+  webmaster:
+    image: suplaper-micro:local
+    command: ["/config/config.toml", "--storage-url", "http://storage:8001"]
+    depends_on:
+      storage:
+        condition: service_healthy
+      collector:
+        condition: service_healthy
+      ml:
+        condition: service_healthy
+      gui:
+        condition: service_healthy
+    restart: unless-stopped
+    stop_grace_period: 5m
+    environment:
+      SUPLAPER_COLLECTOR_URL: http://collector:8002
+      SUPLAPER_MODEL_URL: http://ml:8003
+      SUPLAPER_GUI_URL: http://gui:8000
+      SUPLAPER_SERVICE_TIMEOUT: ${SUPLAPER_SERVICE_TIMEOUT:-300}
+    volumes:
+      - type: bind
+        source: ${SUPLAPER_CONFIG:-./config.toml}
+        target: /config/config.toml
+        read_only: true
+        bind:
+          create_host_path: false
+      - work:/data
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; r = urlopen('http://127.0.0.1:8000/health', timeout=4); assert r.status == 200; r.close()"]
+      interval: 30s
+      timeout: 5s
+      start_period: 10s
+      retries: 3
+    logging: *logging
+
+  gui:
+    image: suplaper-micro:local
+    entrypoint: ["python", "-m", "suplaper.main.gui"]
+    command: ["--storage-url", "http://storage:8001", "--master-url", "http://webmaster:8000", "--host", "0.0.0.0", "--port", "8000"]
+    depends_on:
+      storage:
+        condition: service_healthy
+    restart: unless-stopped
+    stop_grace_period: 5m
+    ports:
+      - "127.0.0.1:${SUPLAPER_PORT:-8000}:8000"
+    environment:
+      SUPLAPER_CYCLE_TIMEOUT: ${SUPLAPER_CYCLE_TIMEOUT:-900}
+    logging: *logging
+
+volumes:
+  storage:
+  documents:
+  work:

@@ -4,6 +4,12 @@ from pathlib import Path
 import selectors
 import subprocess
 import sys
+import os
+from threading import Thread
+from wsgiref.simple_server import make_server
+
+from suplaper.website.website import Website
+from suplaper.website.concurrent import Concurrent
 
 
 @contextmanager
@@ -19,7 +25,7 @@ def storage(directory: Path, *, port: int = 0) -> Generator[str]:
 
 
 @contextmanager
-def service(directory: Path, name: str, arguments: Sequence[str], *, port: int = 0) -> Generator[str]:
+def service(directory: Path, name: str, arguments: Sequence[str], *, port: int = 0, **environment: str) -> Generator[str]:
     with (directory / f"{name}.log").open(
         "w+", encoding="utf-8"
     ) as log, subprocess.Popen(
@@ -27,7 +33,11 @@ def service(directory: Path, name: str, arguments: Sequence[str], *, port: int =
             sys.executable, "-m", "suplaper.main." + name, *arguments, "--port",
             str(port)
         ],
-        stdout=subprocess.PIPE, stderr=log, text=True
+        stdout=subprocess.PIPE, stderr=log, text=True,
+        env={
+            **os.environ,
+            **environment
+        }
     ) as process:
         try:
             if process.stdout is None:
@@ -50,4 +60,22 @@ def service(directory: Path, name: str, arguments: Sequence[str], *, port: int =
             yield address
         finally:
             process.terminate()
-            process.communicate(timeout=10)
+            try:
+                process.communicate(timeout=10)
+            except subprocess.TimeoutExpired:
+                process.kill()
+                process.communicate(timeout=10)
+
+
+@contextmanager
+def server(website: Website, *, port: int = 0) -> Generator[str]:
+    with make_server(
+        "127.0.0.1", port, website, server_class=Concurrent
+    ) as socket:
+        thread = Thread(target=socket.serve_forever)
+        thread.start()
+        try:
+            yield f"http://127.0.0.1:{socket.server_port}"
+        finally:
+            socket.shutdown()
+            thread.join(timeout=10)

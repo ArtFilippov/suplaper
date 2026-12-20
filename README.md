@@ -1,12 +1,13 @@
 # Suplaper: сбор и обработка статей по расписанию
 
-Монолит, отдельный Storage или четыре контейнера: настоящий Semantic Scholar → SQLite → ML-заглушка → серверный HTML.
+Монолит или пять REST-сервисов: настоящий Semantic Scholar → SQLite → ML-заглушка → серверный HTML.
 Нужны Python 3.13+, [uv](https://docs.astral.sh/uv/) и доступ к Semantic Scholar.
 
 **Docker/VDS:** [один образ и Compose, конфигурация, данные, reboot и SSH-туннель](docs/deployment.md).
 **Архитектура:** [зафиксированные Python-контракты монолита](docs/contracts.md).
 **Отдельный Storage (#10):** [два контейнера, запуск и приёмка](docs/deployment.md#отдельный-storage-10).
 **Collector и ML service (#11):** [четыре контейнера и настройки HTTP](docs/deployment.md#collector-и-ml-service-11).
+**Пять сервисов (#12):** [отдельный GUI, один Bash-скрипт WSL и постоянные данные](docs/deployment.md#пять-сервисов-12).
 
 ## Запуск
 
@@ -38,7 +39,22 @@ uv run --locked python -m suplaper.main config.toml --storage-url http://127.0.0
 В этом режиме все операции хранения идут по HTTP; SQLite создаёт только Storage.
 `--manual` совместим с `--storage-url`. Монолит запускается прежней командой.
 
-Для четырёх контейнеров используйте тот же контейнерный TOML и `.env.example`:
+Для пяти контейнеров подготовьте `config.toml` из `config.docker.example.toml`,
+заполните тему и настройки; при необходимости скопируйте `.env.example` в `.env`:
+
+```bash
+bash services.sh                  # build + up -d --wait всех пяти сервисов
+bash services.sh ps
+bash services.sh stop
+bash services.sh start
+```
+
+GUI доступен напрямую на `http://127.0.0.1:8000/`. Web Master обслуживает только
+команды; публикация идёт через HTTP GUI, формы и удаление — GUI → HTTP Storage.
+SQLite, таблицы и каталоги создаются автоматически. Проект по умолчанию — `suplaper-micro`;
+монолитный `docker compose up --build -d` остаётся отдельным способом запуска.
+
+Для промежуточного четырёхконтейнерного этапа #11:
 
 ```bash
 docker compose -f compose.services.yaml up --build -d
@@ -299,6 +315,27 @@ uv run --locked --group dev python docs/verification/issue-11-docker-probe.py \
 для продолжения #12, общий verdict **BLOCKED**, issue **OPEN**. Новый search→GUI и
 failure/lifecycle controls подтверждены; успешный свежий metadata GET остаётся
 неподтверждённым из-за настоящего Semantic Scholar 429.
+
+Пятисервисный Docker-probe с настоящим источником, отключениями GUI/Collector/ML/Storage,
+браузерными действиями при остановленном Web Master и lifecycle всех пяти контейнеров:
+
+```bash
+uv run --locked --group dev python docs/verification/issue-12-docker-probe.py \
+  /tmp/opencode/issue12-fresh --pause 180
+
+# Прежние внешние HTTP-сценарии через удалённые компоненты (live явно включается отдельно).
+SUPLAPER_REMOTE=1 uv run --locked --group dev python -m unittest discover -s tests -t . -v
+SUPLAPER_REMOTE=1 SUPLAPER_LIVE=1 SEMANTIC_SCHOLAR_PAUSE=180 \
+  SUPLAPER_SERVICE_TIMEOUT=3600 SUPLAPER_CYCLE_TIMEOUT=7200 \
+  uv run --locked --group dev python -m unittest discover -s tests -t . -v
+```
+
+При необходимости probe принимает `--proxy` только для сетевого транспорта.
+Полный перечень сценариев, устройство remote-фикстур и результаты:
+[проверка #12](docs/verification/issue-12.md). Saved-data режим явно отделён от нового поиска;
+429 и другие ошибки настоящего API не считаются успешной приёмкой.
+Реализация ожидает свежей независимой приёмки; полного live PASS пока нет из-за
+Semantic Scholar 429 в новом поиске и широких сценариях initial/catchup/daily.
 
 Правило дублей первоначального сбора проверяется детерминированно:
 
