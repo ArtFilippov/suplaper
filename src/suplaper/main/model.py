@@ -62,13 +62,11 @@ def main() -> None:
     _ = parser.add_argument(
         "--blank", action="store_true", help="Use the explicit offline ML stub"
     )
-    description = os.environ.get("SUPLAPER_DOMAIN", "").strip() or (
-        "AI-generated image detection: обнаружение изображений, созданных GAN и diffusion-моделями; "
-        "соответствующие датасеты, бенчмарки и устойчивость детекторов. "
-        "Детекция видео, аудио и AI-текста не входит в область."
-    )
     _ = parser.add_argument(
-        "--domain", default=description
+        "--domain",
+        default=os.environ.get(
+            "SUPLAPER_DOMAIN", ""
+        )
     )
     arguments = parser.parse_args()
     origin = Blank(Review()) if arguments.blank else model(arguments.domain)

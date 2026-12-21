@@ -1,6 +1,10 @@
 services:
   storage:
-    build: .
+    build:
+      context: .
+      args:
+        SUPLAPER_UID: ${SUPLAPER_UID:-1000}
+        SUPLAPER_GID: ${SUPLAPER_GID:-1000}
     image: suplaper-storage-stage:local
     entrypoint: ["python", "-m", "suplaper.main.storage"]
     command: ["/data/overview.sqlite3", "--host", "0.0.0.0", "--port", "8001"]
@@ -34,6 +38,9 @@ services:
       SEMANTIC_SCHOLAR_API_KEY: ${SEMANTIC_SCHOLAR_API_KEY:-}
       SEMANTIC_SCHOLAR_PAUSE: ${SEMANTIC_SCHOLAR_PAUSE:-60}
       SEMANTIC_SCHOLAR_TIMEOUT: ${SEMANTIC_SCHOLAR_TIMEOUT:-40}
+      XDG_DATA_HOME: /auth
+      SUPLAPER_MODEL_TIMEOUT: ${SUPLAPER_MODEL_TIMEOUT:-240}
+      SUPLAPER_DOMAIN: ${SUPLAPER_DOMAIN:-}
     volumes:
       - type: bind
         source: ${SUPLAPER_CONFIG:-./config.toml}
@@ -42,6 +49,12 @@ services:
         bind:
           create_host_path: false
       - work:/data
+      - type: bind
+        source: ${SUPLAPER_OPENCODE_DIRECTORY:-${HOME}/.local/share/opencode}
+        target: /auth/opencode
+        read_only: true
+        bind:
+          create_host_path: false
     logging:
       driver: json-file
       options:

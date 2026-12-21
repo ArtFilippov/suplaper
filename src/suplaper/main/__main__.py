@@ -13,6 +13,8 @@ from typing import override
 from urllib.request import build_opener
 from wsgiref.simple_server import WSGIServer, make_server
 
+from brail.main.main import codex
+
 from suplaper.catalog.endpoint import Endpoint
 from suplaper.catalog.scholar import Scholar
 from suplaper.catalog.remote import Remote as Collected
@@ -27,7 +29,7 @@ from suplaper.gui.html import Html
 from suplaper.gui.remote import Remote as Published
 from suplaper.layout import Layout
 from suplaper.layout.review import Review
-from suplaper.model.blank import Blank
+from suplaper.model.article import Article
 from suplaper.model import Model
 from suplaper.model.remote import Remote as Inference
 from suplaper.storage.sqlite import Sqlite
@@ -207,7 +209,24 @@ def model() -> Model:
     address = os.environ.get(
         "SUPLAPER_MODEL_URL", ""
     )
-    return Inference(transport(address)) if address else Blank(layout())
+    if address:
+        return Inference(
+            transport(address)
+        )
+    return Article(
+        codex(
+            "gpt-6-luna", effort="low",
+            timeout=float(
+                os.environ.get(
+                    "SUPLAPER_MODEL_TIMEOUT", "240"
+                )
+            )
+        ),
+        layout(),
+        os.environ.get(
+            "SUPLAPER_DOMAIN", ""
+        )
+    )
 
 
 def preparation(path: Path) -> Text:

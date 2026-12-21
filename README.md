@@ -1,7 +1,8 @@
 # Suplaper: сбор и обработка статей по расписанию
 
 Монолит или пять REST-сервисов: Semantic Scholar → SQLite → анализ статьи → серверный HTML.
-Нужны Python 3.13+, [uv](https://docs.astral.sh/uv/) и доступ к Semantic Scholar.
+Нужны Python 3.13+, [uv](https://docs.astral.sh/uv/), доступ к Semantic Scholar
+и действующая OAuth-авторизация OpenAI в OpenCode для brail.
 
 **Docker/VDS:** [один образ и Compose, конфигурация, данные, reboot и SSH-туннель](docs/deployment.md).
 **Архитектура:** [зафиксированные Python-контракты монолита](docs/contracts.md).
@@ -10,15 +11,20 @@
 **Пять сервисов (#12):** [отдельный GUI, один Bash-скрипт WSL и постоянные данные](docs/deployment.md#пять-сервисов-12).
 **Реальный ML (#13):** [brail, gpt-6-luna, OAuth OpenCode и пробный анализ без базы](docs/ml.md).
 **Восстановление ML (#14):** [ошибки статей, суточные повторы и повтор публикации](docs/recovery.md).
+**Автопополнение моделью (#15):** [настройка темы, запуск и проверка цепочки](docs/integration.md).
 
 ## Запуск
 
 1. Выполните `git submodule update --init --recursive`, затем `uv sync --locked --group dev`.
 2. Скопируйте `config.example.toml` в `config.toml`, задайте непустой список `queries`
    и `n` — положительное целое число статей **для каждой** суточной очереди.
+   Пример ищет AI-generated image detection, synthetic image detection и
+   diffusion-generated image detection; описание области анализа меняется отдельно
+   через `SUPLAPER_DOMAIN` в процессе модели.
    Задайте `weekly_day` (`mon`…`sun`), `weekly_time` и `daily_time` в формате `HH:MM`,
    а также `timezone` — имя IANA, например `Europe/Moscow` или `UTC`.
-3. При наличии API-ключа задайте переменную `SEMANTIC_SCHOLAR_API_KEY`.
+3. Подготовьте [авторизацию OpenCode](docs/ml.md#подготовка-и-авторизация).
+   При наличии API-ключа задайте переменную `SEMANTIC_SCHOLAR_API_KEY`.
 4. Запустите:
 
    ```bash
@@ -194,9 +200,9 @@ HTTP 429 и другие ошибки API возвращаются как `502 B
 `resources`, `input`, `summary`, `motivation`. Схема требует ровно эти поля и строковые
 значения: отсутствующие/лишние поля, вложенные структуры и другие типы недопустимы.
 Пустые строки допустимы; качество, достоверность и полнота содержания не проверяются.
-ML REST по умолчанию использует `gpt-6-luna` с reasoning effort `low`; настройка,
+Монолит и ML REST по умолчанию используют `gpt-6-luna` с reasoning effort `low`; настройка,
 предметная область, русский ответ и отдельный probe описаны в [руководстве ML](docs/ml.md).
-Локальный монолит без адреса ML использует прежний `Blank` с пустыми полями.
+При заданном `SUPLAPER_MODEL_URL` монолит обращается к отдельному ML по прежнему контракту.
 
 Без PDF-текста и непустой аннотации либо при неверной структуре ответа метаданные
 сохраняются, но успешный анализ и строка не создаются. Причина каждой неуспешной
@@ -261,8 +267,8 @@ keyword-only `queue` и `n`, проводит выбранные статьи ч
 аргумент `text`. `Storage.retain(identity, text)` сохраняет вход, `Storage.fail(identity,
 reason)` — неуспешную попытку. `Model.analysis(text)` и схема результата не изменились.
 Вызовы подготовки текста и ML находятся внутри проверки отсутствия успешного анализа.
-`Echo` и `Fixed` — заменяемые ML-fakes рядом с контрактом; локальная сборка использует
-`Blank`, отдельный ML REST — `Article` с brail.
+`Blank`, `Echo` и `Fixed` — заменяемые ML-fakes рядом с контрактом; рабочие локальная
+и REST-сборки используют `Article` с brail. Регрессионные фикстуры выбирают заглушку явно.
 
 `Gui.form(identity)`, `Gui.revise(identity, values)` и `Gui.remove(identity)` обслуживают
 ручные действия напрямую. `Html` получает отдельный контракт `Overview`:

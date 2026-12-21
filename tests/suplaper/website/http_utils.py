@@ -12,21 +12,25 @@ from urllib.request import urlopen
 from urllib.error import HTTPError
 from socket import socket
 
-from .distributed_utils import service
+from suplaper.layout.review import Review
+from suplaper.main.model import application
+from suplaper.model.blank import Blank
+
+from .distributed_utils import server, service
 
 
 @contextmanager
-def site(directory: Path, queries: Sequence[str] = ('"Attention Is All You Need for KV Cache in Diffusion LLMs"',), *, timeout: float = 40.0, n: int = 200, automatic: bool = False, abrupt: bool = False, storage: str = "", collector: str = "", model: str = "", separate: bool = False) -> Generator[str]:
+def site(directory: Path, queries: Sequence[str] = ('"Attention Is All You Need for KV Cache in Diffusion LLMs"',), *, timeout: float = 40.0, n: int = 200, automatic: bool = False, abrupt: bool = False, storage: str = "", collector: str = "", model: str = "", separate: bool = False, **environment: str) -> Generator[str]:
     with ExitStack() as processes:
         endpoints = components(processes, directory, storage, collector, model, timeout=timeout) if separate or os.environ.get("SUPLAPER_REMOTE") == "1" else {
             "storage": storage,
             "collector": collector,
-            "model": model,
+            "model": model or processes.enter_context(server(application(Blank(Review())))),
             "gui": "",
             "port": "0"
         }
         with process(
-            directory, queries, endpoints, timeout=timeout, n=n, automatic=automatic, abrupt=abrupt
+            directory, queries, endpoints, timeout=timeout, n=n, automatic=automatic, abrupt=abrupt, **environment
         ) as address:
             yield address
 
@@ -58,7 +62,7 @@ def components(processes: ExitStack, directory: Path, storage: str, collector: s
 
 
 @contextmanager
-def process(directory: Path, queries: Sequence[str], endpoints: dict[str, str], *, timeout: float, n: int, automatic: bool, abrupt: bool) -> Generator[str]:
+def process(directory: Path, queries: Sequence[str], endpoints: dict[str, str], *, timeout: float, n: int, automatic: bool, abrupt: bool, **environment: str) -> Generator[str]:
     configuration = directory / "config.toml"
     _ = configuration.write_text(
         f'queries = {json.dumps(list(queries))}\ndatabase = "overview.sqlite3"\nhost = "127.0.0.1"\nport = {endpoints["port"]}\nn = {n}\nweekly_day = "mon"\nweekly_time = "03:00"\ndaily_time = "04:00"\ntimezone = "UTC"\n',
@@ -82,7 +86,8 @@ def process(directory: Path, queries: Sequence[str], endpoints: dict[str, str], 
             "SEMANTIC_SCHOLAR_TIMEOUT": str(timeout),
             "SUPLAPER_COLLECTOR_URL": endpoints["collector"],
             "SUPLAPER_MODEL_URL": endpoints["model"],
-            "SUPLAPER_GUI_URL": endpoints["gui"]
+            "SUPLAPER_GUI_URL": endpoints["gui"],
+            **environment
         }
     ) as process:
         try:

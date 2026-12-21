@@ -11,12 +11,14 @@ COPY brail/src ./brail/src
 RUN uv sync --locked --no-dev --no-editable
 
 FROM python:3.13-slim-bookworm
+ARG SUPLAPER_UID=10001
+ARG SUPLAPER_GID=10001
 ENV PATH="/app/.venv/bin:$PATH" PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1
 RUN apt-get update \
     && apt-get install --yes --no-install-recommends ca-certificates tzdata \
     && rm -rf /var/lib/apt/lists/* \
-    && groupadd --gid 10001 suplaper \
-    && useradd --uid 10001 --gid suplaper --no-create-home suplaper \
+    && groupadd --gid "$SUPLAPER_GID" suplaper \
+    && useradd --uid "$SUPLAPER_UID" --gid suplaper --no-create-home suplaper \
     && mkdir /data \
     && chown suplaper:suplaper /data
 WORKDIR /app

@@ -10,12 +10,31 @@ from suplaper.model.fixed import Fixed
 from suplaper.main.__main__ import transport
 
 from ..website.distributed_utils import server
+from ..website.daily_utils import backlog, identities
+from ..website.http_utils import cycle, site
 from ..website.review_utils import status
 from .model_utils import document, result, website
 
 
 # The ML HTTP contract rejects an incomplete result before reporting success.
 class TestModel(TestCase):
+    def test_monolith_without_authorization_does_not_publish_blank_analysis(self) -> None:
+        with TemporaryDirectory() as directory:
+            path = Path(directory)
+            with site(
+                path, ("unused",), SUPLAPER_MODEL_URL="",
+                XDG_DATA_HOME=directory, OPENCODE_AUTH_CONTENT="{}"
+            ) as address:
+                backlog(
+                    path, (("article", "2025", 1),)
+                )
+                rows = identities(
+                    cycle(address)
+                )
+        self.assertEqual(
+            rows, [], "The production monolith published a stub without model authorization"
+        )
+
     def test_probe_does_not_create_storage(self) -> None:
         with TemporaryDirectory() as directory, server(
             website(

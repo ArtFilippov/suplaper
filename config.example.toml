@@ -1,5 +1,6 @@
 # Search syntax: https://api.semanticscholar.org/api-docs/graph#tag/Paper-Data/operation/get_graph_get_paper_bulk_search
-queries = ['"diffusion language models"', '"diffusion LLMs"']
+queries = ['"AI-generated image detection"', '"synthetic image detection"', '"diffusion-generated image detection"']
+# Analysis domain is configured independently via SUPLAPER_DOMAIN in the model process.
 # Relative to this configuration file; directories and schema are created at startup.
 database = "data/overview.sqlite3"
 host = "127.0.0.1"

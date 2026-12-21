@@ -1,13 +1,14 @@
 # Монолит на WSL/VDS и REST-сервисы в WSL
 
 Один образ, один контейнер `monolith`: Collector (Semantic Scholar и PDF), Storage
-(SQLite), ML service (`Blank`), Web Master и Python GUI (серверный HTML).
+(SQLite), ML service (brail, `gpt-6-luna` / `low`), Web Master и Python GUI (серверный HTML).
 Сборка и все внутренние вызовы — Python; браузер обращается прямо к GUI.
 [Baseline контрактов](contracts.md). Конфигурация проверяется до открытия HTTP-сокета.
 
 ## Конфигурация
 
-Нужны Docker Engine с Compose v2 и доступ по HTTPS к Semantic Scholar и сайтам PDF.
+Нужны Docker Engine с Compose v2, доступ по HTTPS к Semantic Scholar и сайтам PDF,
+а также [OAuth OpenCode для brail](ml.md#подготовка-и-авторизация).
 В WSL включите Docker Desktop → Settings → Resources → WSL integration для своей
 дистрибуции либо используйте Docker Engine внутри WSL. Проверка готовности:
 
@@ -24,7 +25,9 @@ cp .env.example .env
 chmod 644 config.toml
 ```
 
-Заполните `queries` своей темой и остальные параметры. Для локального запуска через
+Пример содержит три запроса об обнаружении AI-изображений. Заполните `queries`
+своей темой и остальные параметры; `SUPLAPER_DOMAIN` задаёт область анализа отдельно.
+Настройте OAuth-каталог и UID/GID в `.env` по руководству ML. Для локального запуска через
 Python используйте **config.example.toml**: там `127.0.0.1` и относительная база.
 Для Compose используйте **config.docker.example.toml**: там `0.0.0.0:8000` внутри
 контейнера и `/data/overview.sqlite3`. Эти три значения оставляйте для Compose;
@@ -73,10 +76,26 @@ docker compose down           # Удаление контейнера/сети; 
 
 Никаких SQL-команд или подготовки в GUI не нужно. Каталог `/data`, база, таблицы,
 первоначальная подборка и расписание инициализируются автоматически. Образ работает
-под UID/GID 10001; Docker инициализирует named volume из принадлежащего этому UID
+под UID/GID владельца OAuth-файла (`SUPLAPER_UID`/`SUPLAPER_GID`, по умолчанию 1000);
+Docker инициализирует named volume из принадлежащего этому UID
 каталога. Checkout `src/`, локальная конфигурация, ключи, тесты и dev-зависимости в
 финальный образ отдельно не копируются; приложение и `pypdf` установлены из
 `uv.lock` без editable-install.
+
+Существующий volume от прежнего UID 10001 сохраняется. При переходе на другой UID
+сначала сделайте резервную копию по разделу ниже, затем при остановленном приложении
+измените владельца **его прежнего** `/data`, не удаляя базу:
+
+```bash
+docker compose stop
+docker compose run --rm --no-deps --user 0:0 --entrypoint chown monolith \
+  -R "${SUPLAPER_UID:-1000}:${SUPLAPER_GID:-1000}" /data
+docker compose up --build -d
+```
+
+Переменные в этой shell-команде должны совпадать с `.env`. Для двухконтейнерного
+варианта выполните аналогичную операцию для `storage:/data` и `application:/data`
+через `-f compose.storage.yaml`. Четырёх/пятисервисные volume сохраняют UID 10001.
 
 Первоначальный сбор выполняется сразу в фоне, затем актуальная суточная порция.
 После рестарта сохранённые граница поиска и суточный слот определяют, что продолжать;
@@ -154,7 +173,8 @@ ssh -N -o ExitOnForwardFailure=yes -L 18000:127.0.0.1:8000 user@vds
 
 Откройте `http://127.0.0.1:18000/`. Если на VDS задан другой `SUPLAPER_PORT`, замените
 правую `8000`. Браузер работает с GUI: таблица, формы «Изменить», «Сохранить»,
-«Удалить». Авторизации, публичного домена, Grist и настоящего LLM не требуется.
+«Удалить». Веб-авторизации, публичного домена и Grist не требуется;
+авторизация модели описана в руководстве ML.
 [HTTP-интерфейсы](../README.md#http-интерфейс).
 
 ## Проверка на изолированных данных
@@ -167,7 +187,7 @@ uv run --locked --group dev python -m unittest \
   tests.suplaper.website.test_application.TestApplication.test_termination_finishes_current_portion_before_restart -v
 ```
 
-Полная live-цепочка в WSL использует production CLI, автоматическую работу, `Blank`,
+Историческая проверка #9 в WSL использует CLI, автоматическую работу и явный `Blank`,
 один узкий OR-запрос к настоящему Semantic Scholar, PDF по его метаданным и два
 перезапуска процесса. Ручные действия и повторный цикл проверяются по HTTP.
 Дополнительно сверяются полный извлечённый PDF-текст, SQLite и неизменность PDF.
@@ -226,7 +246,7 @@ uv run --locked --group dev python docs/verification/issue-9-docker-probe.py \
 `compose.storage.yaml` — самостоятельный общий Compose для двух контейнеров:
 
 - `storage`: SQLite, транзакции, очереди, состояния, строки и REST на `8001` внутри сети;
-- `application`: Collector, ML-заглушка, неизменённый Web Master и GUI на `8000`.
+- `application`: Collector, brail, неизменённый Web Master и GUI на `8000`.
 
 Один production-образ собирается сервисом `storage` и используется обоими контейнерами.
 Браузер по-прежнему обращается непосредственно к GUI; маршруты формы не меняются.

@@ -2,6 +2,7 @@ from collections.abc import Generator, Sequence
 from contextlib import closing, contextmanager
 from datetime import time
 from pathlib import Path
+import os
 from socket import socket
 import sqlite3
 from threading import Event, Thread
@@ -11,6 +12,9 @@ from zoneinfo import ZoneInfo
 from suplaper.clock.moment import Moment
 from suplaper.configuration.settings import Settings
 from suplaper.main.__main__ import gui, portion, processing
+from suplaper.layout.review import Review
+from suplaper.model.blank import Blank
+from suplaper.main.model import application
 from suplaper.schedule.agenda import Agenda
 from suplaper.schedule.calendar import Calendar
 from suplaper.website.application import Application
@@ -90,7 +94,7 @@ def scheduled(directory: Path, instant: str, zone: str, at: str, *, weekdays: Se
     database = sqlite3.connect(
         directory / "overview.sqlite3", check_same_thread=False
     )
-    with closing(database), server(
+    with closing(database), inference(), server(
         Application(
             portion(
                 lambda slot: processing(database, settings, slot, clock=Moment(instant)),
@@ -108,6 +112,28 @@ def scheduled(directory: Path, instant: str, zone: str, at: str, *, weekdays: Se
         )
     ) as address:
         yield address
+
+
+@contextmanager
+def inference() -> Generator[None]:
+    with server(
+        application(
+            Blank(
+                Review()
+            )
+        )
+    ) as address:
+        previous = os.environ.get(
+            "SUPLAPER_MODEL_URL", ""
+        )
+        os.environ["SUPLAPER_MODEL_URL"] = address
+        try:
+            yield
+        finally:
+            if previous:
+                os.environ["SUPLAPER_MODEL_URL"] = previous
+            else:
+                _ = os.environ.pop("SUPLAPER_MODEL_URL")
 
 
 def rewind(directory: Path, boundary: str) -> None:
