@@ -10,7 +10,7 @@ Protocol — источник истины для сигнатур. `workflow/ma
 | --- | --- |
 | Collector | `catalog.Catalog.papers(query, start, end)` → `Scholar(Endpoint, Documents)`; `text.Text.content(paper)` → `Abstract(Pdf)` |
 | Storage | `storage.Storage` → `Sqlite`; `storage.collection.Collection` → `Harvest`; `storage.queue.Queue` → `Daily`; `storage.overview.Overview` → `Edition`; `schedule.journal.Journal` → `Agenda` |
-| ML service | `model.Model.analysis(text)` → `Blank(Layout)`; заменяемые `Echo` и `Fixed` предназначены для проверок |
+| ML service | `model.Model.analysis(text)` → `Article` с brail в ML REST; локальный `Blank` и заменяемые `Echo`/`Fixed` сохранены |
 | Web Master | `workflow.Workflow.run()` → `Master`; `Initial`, `Increment`, `Weekly`, `Scheduled`, `Exclusive` собираются вокруг тех же контрактов |
 | Python GUI | `gui.Gui` → `Html(Storage, Layout, Overview)`; `website.Website` → WSGI `Application(Workflow, Gui, Form)` |
 
@@ -207,18 +207,20 @@ Collector не сохраняет успешность сбора; границ�
 
 ### ML service
 
-`python -m suplaper.main.model` предоставляет `Blank(Review)` в отдельном процессе.
+`python -m suplaper.main.model` предоставляет `Article` с brail (`gpt-6-luna`, low)
+в отдельном процессе; `--blank` явно выбирает прежний offline-режим.
 
 | Метод и путь | JSON-запрос | JSON-ответ |
 | --- | --- | --- |
 | `GET /health` | — | `{"status": "ready"}`. |
-| `POST /analysis` | `{"text": "<one complete available text>"}` | `{"result": {11 полей анализа}}`; все значения — пустые строки. |
+| `POST /analysis` | `{"text": "<one complete available text>"}` | `{"result": {11 строковых полей анализа}}`; неизвестные сведения — пустые строки. |
 
 Вызов один, без разбиения текста/полей. Пустой вход отвергается. HTTP-адаптер проверяет
-JSON-форму; окончательную проверку ровно 11 имён выполняет прежний Storage/Layout.
+JSON-форму; ML проверяет ровно 11 строковых полей до успешного ответа, Storage/Layout
+сохраняет независимую проверку перед записью. Реальная модель также проверяет relevance 0–10.
 Ошибка формы, сети или сервиса не создаёт готового анализа. Успех окончателен;
 последующая недоступность ML/Collector не препятствует повторной публикации сохранённого
-результата. Настоящая модель/LLM не добавлена.
+результата. [Авторизация, область и пробный вызов #13](ml.md).
 
 ### Ошибки и возобновление
 

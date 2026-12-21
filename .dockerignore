@@ -9,3 +9,10 @@
 !src/**
 src/**/__pycache__/
 src/**/*.pyc
+!brail/
+!brail/pyproject.toml
+!brail/README.md
+!brail/src/
+!brail/src/**
+brail/src/**/__pycache__/
+brail/src/**/*.pyc

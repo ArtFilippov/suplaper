@@ -182,7 +182,7 @@ timezone = "UTC"
 ''')
     (directory / 'override.yaml').write_text('services:\n' + ''.join('  ' + name + ':\n    image: ' + image + '\n' + (
         '    environment:\n      HTTP_PROXY: ${HTTP_PROXY:-}\n      HTTPS_PROXY: ${HTTPS_PROXY:-}\n      NO_PROXY: localhost,127.0.0.1,storage,collector,ml\n' if arguments.proxy else ''
-    ) for name in SERVICES))
+    ) + ('    command: ["--blank", "--host", "0.0.0.0", "--port", "8003"]\n    volumes: !reset []\n' if name == 'ml' else '') for name in SERVICES))
     try:
         _ = compose('config', '--quiet')
         _ = compose('build')

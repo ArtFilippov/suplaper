@@ -26,11 +26,12 @@ def storage(directory: Path, *, port: int = 0) -> Generator[str]:
 
 @contextmanager
 def service(directory: Path, name: str, arguments: Sequence[str], *, port: int = 0, **environment: str) -> Generator[str]:
+    options = ["--blank"] if name == "model" else []
     with (directory / f"{name}.log").open(
         "w+", encoding="utf-8"
     ) as log, subprocess.Popen(
         [
-            sys.executable, "-m", "suplaper.main." + name, *arguments, "--port",
+            sys.executable, "-m", "suplaper.main." + name, *options, *arguments, "--port",
             str(port)
         ],
         stdout=subprocess.PIPE, stderr=log, text=True,

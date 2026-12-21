@@ -99,7 +99,7 @@ def recovery() -> Mapping[str, object]:
         "edited": edited,
         "failures": failures,
         "repeated": repeated,
-        "schema": [(identity, "non-text" in reason) for identity, reason in failures]
+        "schema": [(identity, "fields" in reason) for identity, reason in failures]
     }
 
 

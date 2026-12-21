@@ -19,7 +19,7 @@ from suplaper.clock.system import System
 from suplaper.clock.moment import Moment
 from suplaper.gui.html import Html
 from suplaper.main.__main__ import Json, layout
-from suplaper.model import Model
+from suplaper.model.model import Model
 from suplaper.model.echo import Echo
 from suplaper.model.fixed import Fixed
 from suplaper.storage.sqlite import Sqlite

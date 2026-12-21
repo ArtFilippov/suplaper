@@ -6,6 +6,8 @@ ENV UV_PYTHON_DOWNLOADS=never UV_LINK_MODE=copy UV_COMPILE_BYTECODE=1
 WORKDIR /app
 COPY pyproject.toml uv.lock README.md ./
 COPY src ./src
+COPY brail/pyproject.toml brail/README.md ./brail/
+COPY brail/src ./brail/src
 RUN uv sync --locked --no-dev --no-editable
 
 FROM python:3.13-slim-bookworm

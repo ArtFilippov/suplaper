@@ -48,6 +48,18 @@ services:
     command: ["--host", "0.0.0.0", "--port", "8003"]
     restart: unless-stopped
     stop_grace_period: 5m
+    user: "${SUPLAPER_UID:-1000}:${SUPLAPER_GID:-1000}"
+    environment:
+      XDG_DATA_HOME: /auth
+      SUPLAPER_MODEL_TIMEOUT: ${SUPLAPER_MODEL_TIMEOUT:-240}
+      SUPLAPER_DOMAIN: ${SUPLAPER_DOMAIN:-}
+    volumes:
+      - type: bind
+        source: ${SUPLAPER_OPENCODE_DIRECTORY:-${HOME}/.local/share/opencode}
+        target: /auth/opencode
+        read_only: true
+        bind:
+          create_host_path: false
     healthcheck:
       test: ["CMD", "python", "-c", "from urllib.request import urlopen; r = urlopen('http://127.0.0.1:8003/health', timeout=4); assert r.status == 200; r.close()"]
       interval: 30s

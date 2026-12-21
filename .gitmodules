@@ -1,3 +1,6 @@
 [submodule "quard"]
 	path = quard
 	url = https://github.com/ArtFilippov/quard.git
+[submodule "brail"]
+	path = brail
+	url = https://github.com/ArtFilippov/brail.git

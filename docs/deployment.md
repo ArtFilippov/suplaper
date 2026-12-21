@@ -318,11 +318,12 @@ probe ошибкой. [Фактические результаты и проме
 | --- | --- | --- |
 | `storage` | `http://storage:8001` | SQLite, транзакции, очереди, состояния, строки. |
 | `collector` | `http://collector:8002` | Настоящий Semantic Scholar, метаданные, PDF и полный текст/fallback. |
-| `ml` | `http://ml:8003` | Один текст → один результат со всеми пустыми полями. |
+| `ml` | `http://ml:8003` | Один текст → один структурированный результат через brail. |
 | `application` | `http://application:8000` | Прежний Web Master и GUI. |
 
 Скопируйте/заполните прежние `config.docker.example.toml` → `config.toml` и
 `.env.example` → `.env`. Один образ собирается Storage; остальные используют его.
+Для ML настройте [OAuth OpenCode, UID/GID и read-only каталог](ml.md).
 Настоящий API-ключ, `SEMANTIC_SCHOLAR_PAUSE` и `SEMANTIC_SCHOLAR_TIMEOUT` передаются
 только Collector. GUI публикуется на loopback хоста; внутренние сервисы host ports
 не публикуют. Браузерные маршруты и SSH-туннель прежние.

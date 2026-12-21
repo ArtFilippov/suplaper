@@ -1,6 +1,6 @@
 # Suplaper: сбор и обработка статей по расписанию
 
-Монолит или пять REST-сервисов: настоящий Semantic Scholar → SQLite → ML-заглушка → серверный HTML.
+Монолит или пять REST-сервисов: Semantic Scholar → SQLite → анализ статьи → серверный HTML.
 Нужны Python 3.13+, [uv](https://docs.astral.sh/uv/) и доступ к Semantic Scholar.
 
 **Docker/VDS:** [один образ и Compose, конфигурация, данные, reboot и SSH-туннель](docs/deployment.md).
@@ -8,10 +8,11 @@
 **Отдельный Storage (#10):** [два контейнера, запуск и приёмка](docs/deployment.md#отдельный-storage-10).
 **Collector и ML service (#11):** [четыре контейнера и настройки HTTP](docs/deployment.md#collector-и-ml-service-11).
 **Пять сервисов (#12):** [отдельный GUI, один Bash-скрипт WSL и постоянные данные](docs/deployment.md#пять-сервисов-12).
+**Реальный ML (#13):** [brail, gpt-6-luna, OAuth OpenCode и пробный анализ без базы](docs/ml.md).
 
 ## Запуск
 
-1. Выполните `uv sync --locked --group dev`.
+1. Выполните `git submodule update --init --recursive`, затем `uv sync --locked --group dev`.
 2. Скопируйте `config.example.toml` в `config.toml`, задайте непустой список `queries`
    и `n` — положительное целое число статей **для каждой** суточной очереди.
    Задайте `weekly_day` (`mon`…`sun`), `weekly_time` и `daily_time` в формате `HH:MM`,
@@ -41,6 +42,7 @@ uv run --locked python -m suplaper.main config.toml --storage-url http://127.0.0
 
 Для пяти контейнеров подготовьте `config.toml` из `config.docker.example.toml`,
 заполните тему и настройки; при необходимости скопируйте `.env.example` в `.env`:
+ML требует [OAuth OpenCode и UID/GID владельца файла](docs/ml.md#подготовка-и-авторизация).
 
 ```bash
 bash services.sh                  # build + up -d --wait всех пяти сервисов
@@ -62,7 +64,7 @@ docker compose -f compose.services.yaml ps
 ```
 
 `storage` владеет SQLite, `collector` — поиском Semantic Scholar, метаданными и PDF,
-`ml` — пустым структурированным анализом; `application` содержит Web Master и GUI.
+`ml` — структурированным анализом через brail; `application` содержит Web Master и GUI.
 Браузерный адрес — `http://127.0.0.1:8000/`. Адреса для запуска отдельных Python-процессов,
 тайм-ауты и постоянные данные описаны в руководстве выше.
 
@@ -186,11 +188,14 @@ HTTP 429 и другие ошибки API возвращаются как `502 B
 используется исходная аннотация. OCR и поиск альтернативных PDF не выполняются.
 
 Выбранный текст целиком сохраняется в SQLite `texts` **до** ML-вызова и одним строковым
-аргументом поступает ML-заглушке. Её единственный ответ содержит одиннадцать пустых строк:
+аргументом поступает ML-сервису. Его единственный ответ содержит одиннадцать строковых полей:
 `relevance`, `affiliations`, `code`, `advantages`, `disadvantages`, `datasets`, `results`,
 `resources`, `input`, `summary`, `motivation`. Схема требует ровно эти поля и строковые
 значения: отсутствующие/лишние поля, вложенные структуры и другие типы недопустимы.
 Пустые строки допустимы; качество, достоверность и полнота содержания не проверяются.
+ML REST по умолчанию использует `gpt-6-luna` с reasoning effort `low`; настройка,
+предметная область, русский ответ и отдельный probe описаны в [руководстве ML](docs/ml.md).
+Локальный монолит без адреса ML использует прежний `Blank` с пустыми полями.
 
 Без PDF-текста и непустой аннотации либо при неверной структуре ответа метаданные
 сохраняются, но успешный анализ и строка не создаются. Причина каждой неуспешной
@@ -255,7 +260,8 @@ keyword-only `queue` и `n`, проводит выбранные статьи ч
 аргумент `text`. `Storage.retain(identity, text)` сохраняет вход, `Storage.fail(identity,
 reason)` — неуспешную попытку. `Model.analysis(text)` и схема результата не изменились.
 Вызовы подготовки текста и ML находятся внутри проверки отсутствия успешного анализа.
-`Echo` и `Fixed` — заменяемые ML-fakes рядом с контрактом; обычная сборка использует `Blank`.
+`Echo` и `Fixed` — заменяемые ML-fakes рядом с контрактом; локальная сборка использует
+`Blank`, отдельный ML REST — `Article` с brail.
 
 `Gui.form(identity)`, `Gui.revise(identity, values)` и `Gui.remove(identity)` обслуживают
 ручные действия напрямую. `Html` получает отдельный контракт `Overview`:

@@ -13,7 +13,7 @@ from suplaper.main.__main__ import Json, collector, commands, layout, repository
 from suplaper.main.gui import Cycle, application
 from suplaper.main.model import application as inference
 from suplaper.main.storage import application as persistence, local
-from suplaper.model import Model
+from suplaper.model.model import Model
 from suplaper.model.remote import Remote as Inference
 from suplaper.storage.daily import Daily
 from suplaper.storage.ports import Ports
