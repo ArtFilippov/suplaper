@@ -1133,6 +1133,7 @@ dependencies = [
 [package.dev-dependencies]
 dev = [
     { name = "clean-architecture-linter-plugin" },
+    { name = "langchain-openai" },
     { name = "packaging" },
     { name = "pydoclint" },
     { name = "pylint" },
@@ -1156,6 +1157,7 @@ requires-dist = [
 [package.metadata.requires-dev]
 dev = [
     { name = "clean-architecture-linter-plugin", marker = "python_full_version >= '3.12'", specifier = "==1.2.2" },
+    { name = "langchain-openai", marker = "python_full_version >= '3.12'", specifier = ">=1.3.1,<2" },
     { name = "packaging", marker = "python_full_version >= '3.12'", specifier = "==25.0" },
     { name = "pydoclint", marker = "python_full_version >= '3.12'", specifier = "==0.9.1" },
     { name = "pylint", marker = "python_full_version >= '3.12'", specifier = "==4.0.8" },

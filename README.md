@@ -9,6 +9,7 @@
 **Collector и ML service (#11):** [четыре контейнера и настройки HTTP](docs/deployment.md#collector-и-ml-service-11).
 **Пять сервисов (#12):** [отдельный GUI, один Bash-скрипт WSL и постоянные данные](docs/deployment.md#пять-сервисов-12).
 **Реальный ML (#13):** [brail, gpt-6-luna, OAuth OpenCode и пробный анализ без базы](docs/ml.md).
+**Восстановление ML (#14):** [ошибки статей, суточные повторы и повтор публикации](docs/recovery.md).
 
 ## Запуск
 

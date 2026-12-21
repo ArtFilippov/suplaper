@@ -170,3 +170,17 @@ class Sqlite(Storage):
                     reason
                 )
             )
+
+    @override
+    def failures(self, identity: str) -> Sequence[Mapping[str, str]]:
+        with self.database as database:
+            return [
+                {
+                    "paperId": identity,
+                    "occurred": occurred,
+                    "reason": reason
+                }
+                for occurred, reason in database.execute(
+                    "SELECT occurred, reason FROM failures WHERE paper_id = ? ORDER BY rowid", (identity,)
+                )
+            ]

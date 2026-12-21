@@ -66,6 +66,9 @@ def queries(persistence: Persistence) -> Mapping[str, Query]:
     def schedule(identity: str, message: Message) -> Mapping[str, object]:
         return {"history": list(persistence.journal().history(identity))}
 
+    def failures(identity: str, message: Message) -> Mapping[str, object]:
+        return {"failures": list(persistence.storage().failures(identity))}
+
     def queue(identity: str, message: Message) -> Mapping[str, object]:
         return {"papers": [paper.metadata() for paper in persistence.queue().pending(message.integer("n"))]}
 
@@ -92,6 +95,7 @@ def queries(persistence: Persistence) -> Mapping[str, Query]:
         "GET /collection": collected,
         "GET /boundary": boundary,
         "GET /schedule": schedule,
+        "GET /failures": failures,
         "POST /queue": queue,
         "POST /slots": slot
     }

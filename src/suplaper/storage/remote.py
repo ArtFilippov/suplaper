@@ -103,3 +103,15 @@ class Remote(Storage):
                 identity, safe=""
             ), {"reason": reason}
         )
+
+    @override
+    def failures(self, identity: str) -> Sequence[Mapping[str, str]]:
+        return (
+            self.exchange.response(
+                "GET",
+                "/failures/" +
+                quote(
+                    identity, safe=""
+                ), {}
+            ).rows("failures")
+        )

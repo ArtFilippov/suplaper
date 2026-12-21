@@ -33,7 +33,9 @@ Protocol — источник истины для сигнатур. `workflow/ma
   `complete(identity, result)` проверяет схему и отдельно коммитит результат;
   `publish(identity)` независимо, идемпотентно создаёт строку;
   `rows() -> Sequence[Mapping[str, str]]` возвращает видимые строки, новые сверху;
-  `fail(identity, reason)` сохраняет причину и время попытки.
+  `fail(identity, reason)` сохраняет причину и время попытки;
+  `failures(identity) -> Sequence[Mapping[str, str]]` читает историю в порядке записи
+  с полями `paperId`, `occurred`, `reason` (добавлено в #14).
 - `Collection.collected() -> bool`, `boundary() -> str`,
   `collect(papers: Sequence[Paper], *, boundary: str) -> None`: подборка и UTC-граница
   успешного сбора фиксируются атомарно; пустая успешная подборка тоже завершена.
@@ -133,6 +135,7 @@ git diff --exit-code 60ddf48 -- src/suplaper/workflow
 | `PUT /analyses/<id>` | `{"result": {11 полей}}` | Проверка схемы и окончательный результат. |
 | `PUT /texts/<id>` | `{"text": "<full text>"}` | Сохранение полного ML-входа. |
 | `POST /failures/<id>` | `{"reason": "..."}` | Причина и серверное время неуспешной попытки. |
+| `GET /failures/<id>` | — | `{"failures": [{"paperId": "...", "occurred": "<UTC instant>", "reason": "..."}, ...]}`; история по порядку записи, без ошибок — пустой список. |
 | `POST /rows/<id>` | `{}` | Однократная публикация готового анализа. |
 | `GET /rows` | — | `{"rows": [{...}, ...]}`; только видимые, новые сверху. |
 | `GET /rows/<id>` | — | `{"row": {...}}`; видимая строка формы. |

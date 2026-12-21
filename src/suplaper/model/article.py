@@ -64,7 +64,7 @@ summary — методы и алгоритмы в 1–3 абзацах. motivati
                     }
                 }
             )
-        except (OpenAIError, RuntimeError, KeyError) as exception:
+        except (OpenAIError, RuntimeError, KeyError, ValueError, TypeError) as exception:
             raise OSError(f"Article analysis failed: {exception}") from exception
         content: Mapping[str, object] = json.loads(response.text)
         if not isinstance(

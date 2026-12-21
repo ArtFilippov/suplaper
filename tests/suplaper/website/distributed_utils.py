@@ -25,8 +25,8 @@ def storage(directory: Path, *, port: int = 0) -> Generator[str]:
 
 
 @contextmanager
-def service(directory: Path, name: str, arguments: Sequence[str], *, port: int = 0, **environment: str) -> Generator[str]:
-    options = ["--blank"] if name == "model" else []
+def service(directory: Path, name: str, arguments: Sequence[str], *, port: int = 0, blank: bool = True, **environment: str) -> Generator[str]:
+    options = ["--blank"] if name == "model" and blank else []
     with (directory / f"{name}.log").open(
         "w+", encoding="utf-8"
     ) as log, subprocess.Popen(
@@ -36,7 +36,7 @@ def service(directory: Path, name: str, arguments: Sequence[str], *, port: int =
         ],
         stdout=subprocess.PIPE, stderr=log, text=True,
         env={
-            **os.environ,
+            **{name: value for name, value in os.environ.items() if name != "OPENCODE_AUTH_CONTENT"},
             **environment
         }
     ) as process:
